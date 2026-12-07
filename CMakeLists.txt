@@ -4,9 +4,9 @@ project(hid_radio LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_AUTOMOC ON)
 
+# Required libGLX (libopengl-dev)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Widgets Multimedia)
 find_package(PkgConfig REQUIRED)
-
 pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
 
 add_executable(hid_radio main.cpp)
