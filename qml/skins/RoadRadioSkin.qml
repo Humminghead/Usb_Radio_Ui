@@ -307,19 +307,4 @@ SkinBase {
             }
         }
     }
-
-    // ================= "no device" veil =================
-    Rectangle {
-        anchors.fill: parent; visible: !skin.connected; color: "#a6282439"
-        Text {
-            id: veilText
-            anchors.centerIn: parent; text: "Connect the device"
-            color: "#e0dff0"; font.pixelSize: 24; font.weight: Font.DemiBold
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite; running: !skin.connected
-                NumberAnimation { from: 1.0; to: 0.45; duration: 1200; easing.type: Easing.InOutQuad }
-                NumberAnimation { from: 0.45; to: 1.0; duration: 1200; easing.type: Easing.InOutQuad }
-            }
-        }
-    }
 }
