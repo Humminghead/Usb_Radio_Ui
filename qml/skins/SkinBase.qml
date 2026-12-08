@@ -24,6 +24,6 @@ Item {
     signal connectRequested()
     signal settingsRequested()
 
-    readonly property real minFreq: 87.5
+    readonly property real minFreq: 87.0
     readonly property real maxFreq: 108.0
 }
