@@ -14,14 +14,14 @@ class Device : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)
     Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
-    Q_PROPERTY(QString LastError READ LastError NOTIFY lastErrorChanged)
+    Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
   public:
     explicit Device(int vid, int pid, QObject *parent = nullptr);
     ~Device() override;
 
     bool Connected() const;
     double Frequency() const;
-    QString LastError() const;
+    QString getLastError() const;
 
     // By JavaScript and QML convention, any function or constructor name that begins with an uppercase letter is
     // treated as a constructor function

@@ -49,7 +49,7 @@ Window {
             "connected": hid.Connected,
             "playing":   root.playing,
             "skinName":  skins[skinIndex].name,
-            "status":    hid.LastError,
+            "status":    hid.getLastError,
             "uiActive":  root.uiActive
         })
     }
@@ -60,7 +60,7 @@ Window {
     Binding { target: loader.item; property: "connected";  value: hid.Connected; when: loader.item }
     Binding { target: loader.item; property: "playing";    value: root.playing;  when: loader.item }
     Binding { target: loader.item; property: "skinName";   value: root.skins[root.skinIndex].name; when: loader.item }
-    Binding { target: loader.item; property: "status";     value: hid.LastError; when: loader.item }
+    Binding { target: loader.item; property: "status";     value: hid.getLastError; when: loader.item }
 
     Connections {
         target: loader.item
@@ -68,7 +68,7 @@ Window {
         function onStepRequested(dir) { hid.seek(dir) }
         function onPlayToggled()      { root.playing = !root.playing }   // TODO: send mute/play command if your firmware has one
         function onPowerUpToggled()   { hid.powerUp() }
-        function onConnectRequested() { hid.Connected ? hid.close() : hid.open() }
+        function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/ }
         function onSettingsRequested() { root.settingsOpen = true }
     }
 
@@ -92,7 +92,7 @@ Window {
     Connections {
         target: tray
         function onToggleRequested()        { root.toggleWindow() }
-        function onConnectToggleRequested() { hid.Connected ? hid.close() : hid.open() }
+        function onConnectToggleRequested() { /*hid.Connected ? hid.close() : hid.open()*/ }
         function onQuitRequested()          { Qt.quit() }
     }
 
@@ -101,6 +101,21 @@ Window {
         function onReportReceived(data) {
             // TODO: decode the 7-byte input report (Report ID 1) here
             console.log("RX:", Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, "0")).join(" "))
+        }
+    }
+
+    Connections {
+        target: hid
+        function onLastErrorChanged(){
+             console.log("Hid last error:", hid.getLastError)
+        }
+    }
+
+    Connections {
+        target: hid
+        function onReportReceived(data){
+             const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
+             console.log("Error while the report's ack processing:", spacedHex)
         }
     }
 
