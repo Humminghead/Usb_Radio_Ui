@@ -61,7 +61,7 @@ SkinBase {
     readonly property real presetPos: presetPosition(displayFrequency) // visual position
 
     // ---- skin-local animation state (see SkinBase) ----
-    property real displayFrequency: frequency
+    property real displayFrequency: frequency === 0.0 ? minFreq : frequency
     property bool dragging: false
     property bool powerOn: uiActive
     property bool favorite: false
@@ -229,15 +229,26 @@ SkinBase {
         width: parent.width
         height: 64
         clip: true
+        enabled: skin.powerOn
         readonly property real pxPerMHz: 66
 
+        // How many MHz are needed on each side of the marker to fill the ruler
+        // (half the width, plus a small margin).
+        readonly property real sideMHz: Math.ceil((width / 2) / pxPerMHz) + 2
+
+        // Lowest frequency any tick may have (below the band).
+        readonly property real lowFreq: skin.minFreq - sideMHz
+
+        // Number of ticks to cover lowFreq … maxFreq + sideMHz.
+        readonly property int tickCount: Math.ceil((skin.maxFreq + sideMHz - lowFreq) / 0.2) + 1
+
         Repeater {
-            model: 106                                   // 87.0 .. 108.0, step 0.2
+            model: ruler.tickCount
             delegate: Item {
-                readonly property real f: 87 + index * 0.2
-                readonly property real k: Math.max(0, 1 - Math.abs(f - skin.displayFrequency) / 2.6)
+                readonly property real freq: ruler.lowFreq + index * 0.2
+                readonly property real k: Math.max(0, 1 - Math.abs(freq - skin.displayFrequency) / 2.6)
                 readonly property bool whole: index % 5 === 0
-                x: ruler.width / 2 + (f - skin.displayFrequency) * ruler.pxPerMHz
+                x: ruler.width / 2 + (freq - skin.displayFrequency) * ruler.pxPerMHz
                 visible: x > -30 && x < ruler.width + 30
                 Rectangle {
                     x: -1
@@ -251,7 +262,7 @@ SkinBase {
                     visible: parent.whole
                     x: -width / 2
                     y: 1
-                    text: Math.round(parent.f)
+                    text: Math.round(parent.freq)
                     font.pixelSize: 17 + 2 * parent.k
                     color: Qt.rgba(0.42 + 0.55 * parent.k, 0.41 + 0.56 * parent.k, 0.52 + 0.45 * parent.k, 1)
                 }
@@ -278,6 +289,7 @@ SkinBase {
                 }
             }
         }
+
         Rectangle {
             anchors {
                 right: parent.right
@@ -328,15 +340,16 @@ SkinBase {
         MouseArea {
             anchors.fill: parent
             property real startX
-            property real startF
+            property real startF: skin.displayFrequency
+
             onPressed: m => {
                 skin.dragging = true;
                 startX = m.x;
                 startF = skin.displayFrequency;
             }
             onPositionChanged: m => {
-                const f = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
-                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, f));
+                const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
+                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
             }
             onReleased: {
                 skin.dragging = false;
@@ -356,7 +369,7 @@ SkinBase {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: skin.displayFrequency.toFixed(1)
-        color: "white"
+        color: skin.powerOn ? "white" : "gray"
         font.pixelSize: 44
     }
 
@@ -365,7 +378,7 @@ SkinBase {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: skin.activePreset ? skin.activePreset.name : skin.stationName
-        color: "white"
+        color: skin.powerOn ? "white" : "gray"
         font.pixelSize: 27
     }
 
@@ -374,7 +387,7 @@ SkinBase {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
         Rectangle {
-            visible: skin.connected
+            visible: skin.powerOn
             width: liveText.width + 14
             height: 17
             radius: 5
@@ -390,7 +403,7 @@ SkinBase {
             }
         }
         Text {
-            text: skin.connected ? skin.stationInfo : (skin.status || "NO DEVICE")
+            text: skin.powerOn ? skin.stationInfo : (skin.status || "NO DEVICE ")
             color: skin.dim
             font.pixelSize: 14
             anchors.verticalCenter: parent.verticalCenter
@@ -404,6 +417,8 @@ SkinBase {
         y: 253
         width: 40
         height: 30
+        enabled: skin.powerOn
+        tint: skin.powerOn ? "white" : "gray"
         MouseArea {
             anchors.fill: parent
             anchors.margins: -10
@@ -416,6 +431,8 @@ SkinBase {
         y: 253
         width: 40
         height: 30
+        enabled: skin.powerOn
+        tint: skin.powerOn ? "white" : "gray"
         MouseArea {
             anchors.fill: parent
             anchors.margins: -10
@@ -428,6 +445,7 @@ SkinBase {
         y: 321
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 21
+        enabled: skin.powerOn
         Rectangle {
             width: 38
             height: 38
@@ -503,15 +521,16 @@ SkinBase {
         onPaint: {
             const ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
-
-            const dx = width / cols, dy = height / rows, r = Math.min(dx, dy) * 0.26;
-            for (let c = 0; c < cols; ++c)
-                for (let rw = 0; rw < rows; ++rw) {
-                    ctx.fillStyle = rw >= levels[c] ? skin.dotOff : (rw < 4 ? skin.dotLow : skin.dotHigh);
-                    ctx.beginPath();
-                    ctx.arc((c + 0.5) * dx, height - (rw + 0.5) * dy, r, 0, 2 * Math.PI);
-                    ctx.fill();
-                }
+            if (skin.powerOn) {
+                const dx = width / cols, dy = height / rows, r = Math.min(dx, dy) * 0.26;
+                for (let c = 0; c < cols; ++c)
+                    for (let rw = 0; rw < rows; ++rw) {
+                        ctx.fillStyle = rw >= levels[c] ? skin.dotOff : (rw < 4 ? skin.dotLow : skin.dotHigh);
+                        ctx.beginPath();
+                        ctx.arc((c + 0.5) * dx, height - (rw + 0.5) * dy, r, 0, 2 * Math.PI);
+                        ctx.fill();
+                    }
+            }
         }
     }
     Timer {
@@ -533,6 +552,7 @@ SkinBase {
         height: 32
         clip: true
         readonly property real spacing: 105
+        enabled: skin.powerOn
 
         Repeater {
             model: skin.presets
