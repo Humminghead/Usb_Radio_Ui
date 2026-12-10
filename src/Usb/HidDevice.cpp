@@ -335,7 +335,7 @@ void Device::ReportHanlerLoop() {
 
                     if (m_data->m_consecutiveRetransmits > RetransmitCount) {
                         this->close();
-                        Fail("Device not respond");
+                        Fail("Device not responding");
                     }
                 }
             }
