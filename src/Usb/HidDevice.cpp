@@ -313,16 +313,14 @@ void Device::ReportHanlerLoop() {
                     libusb_clear_halt(m_data->m_usb.handle, m_data->m_usb.outEp);
 
                 if (++m_data->m_consecutiveSendErrors >= ErrorCount) {
-                    m_data->m_running = false;
+                    this->close();
                     QMetaObject::invokeMethod(
                         this,
                         [this] {
                             Fail("Command timed out");
                             close();
                         },
-                        Qt::QueuedConnection);
-                    ///\todo don't leave the loop
-                    break; // leave the loop now, don't keep running with m_running == false
+                        Qt::QueuedConnection);                    
                 }
             } else {
                 m_data->m_consecutiveSendErrors = 0;
