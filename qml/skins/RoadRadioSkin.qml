@@ -217,6 +217,7 @@ SkinBase {
             anchors.fill: parent
             anchors.margins: -6
             onClicked: {
+                skin.stationInfo = "";
                 skin.powerUpToggled();
             }
         }
@@ -403,7 +404,7 @@ SkinBase {
             }
         }
         Text {
-            text: skin.powerOn ? skin.stationInfo : (skin.status || "NO DEVICE ")
+            text: skin.stationInfo
             color: skin.dim
             font.pixelSize: 14
             anchors.verticalCenter: parent.verticalCenter

@@ -11,10 +11,9 @@ Item {
     property bool   connected: false
     property bool   playing: false
     property bool   uiActive: false
-    property string skinName: ""
-    property string status: ""
+    property string skinName: ""    
     property string stationName: "Station - " + frequency.toFixed(1) + " FM"
-    property string stationInfo: "COMRCIAL"
+    property string stationInfo: ""
     property bool   powerOn: false
 
     // requests (handled by app)

@@ -50,7 +50,7 @@ Window {
             "connected": hid.Connected,
             "playing":   root.playing,
             "skinName":  skins[skinIndex].name,
-            "status":    hid.getLastError,
+            "stationInfo":    hid.getLastError,
             "uiActive":  root.uiActive,
             "powerOn" : root.isPowerOn,
         })
@@ -62,7 +62,7 @@ Window {
     Binding { target: loader.item; property: "connected";  value: hid.Connected; when: loader.item }
     Binding { target: loader.item; property: "playing";    value: root.playing;  when: loader.item }
     Binding { target: loader.item; property: "skinName";   value: root.skins[root.skinIndex].name; when: loader.item }
-    Binding { target: loader.item; property: "status";     value: hid.getLastError; when: loader.item }
+    Binding { target: loader.item; property: "stationInfo";     value: hid.getLastError; when: loader.item }
     Binding { target: loader.item; property: "powerOn";    value: root.isPowerOn; when: loader.item }
 
     Connections {
