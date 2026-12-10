@@ -15,6 +15,11 @@ class Device : public QObject {
     Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)
     Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
     Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
+
+    const size_t RetransmitCount = 3;
+    const size_t ErrorCount = 5;
+    const std::chrono::milliseconds TransferTimeoutMs{200};
+
   public:
     explicit Device(int vid, int pid, QObject *parent = nullptr);
     ~Device() override;
@@ -32,10 +37,15 @@ class Device : public QObject {
     Q_INVOKABLE bool powerUp();
 
   signals:
-    void connectedChanged();
+    void isSwitchedOn(bool);
     void frequencyChanged();
+    void singnalQuality(QByteArray); // AN332 p.75
+    void volumeChanged(uint8_t);
+    void seekDone();
+    void resetDone();
+    void connectedChanged();
     void lastErrorChanged();
-    void reportReceived(const QByteArray &data); // raw 7-byte input report
+    void reportReceived(const QByteArray &data); // raw 7-byte input report    
 
   private:
     bool SendReport(const uint8_t* data, const std::size_t size);

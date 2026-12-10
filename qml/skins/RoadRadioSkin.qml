@@ -8,6 +8,7 @@ SkinBase {
     // ---- palette ----
     readonly property color bg: "#282439"
     readonly property color accent: "#6a4cff"
+    readonly property color gray: "#d1d1d1"
     readonly property color marker: "#f0384f"
     readonly property color dim: "#8c88a0"
     readonly property color dotOff: "#3a3550"
@@ -62,8 +63,7 @@ SkinBase {
 
     // ---- skin-local animation state (see SkinBase) ----
     property real displayFrequency: frequency === 0.0 ? minFreq : frequency
-    property bool dragging: false
-    property bool powerOn: uiActive
+    property bool dragging: false    
     property bool favorite: false
 
     Behavior on displayFrequency {
@@ -192,6 +192,7 @@ SkinBase {
         height: 24
         radius: 12
         color: skin.powerOn ? "#3b327a" : "#1f1c30"
+        enabled: skin.connected
         Text {
             x: skin.powerOn ? 29 : 10
             anchors.verticalCenter: parent.verticalCenter
@@ -203,7 +204,7 @@ SkinBase {
             width: 14
             height: 14
             radius: 7
-            color: skin.accent
+            color: enabled? skin.accent :skin.gray
             y: 5
             x: skin.powerOn ? 5 : 33
             Behavior on x {
@@ -216,7 +217,6 @@ SkinBase {
             anchors.fill: parent
             anchors.margins: -6
             onClicked: {
-                skin.powerOn = !skin.powerOn;
                 skin.powerUpToggled();
             }
         }
@@ -418,7 +418,7 @@ SkinBase {
         width: 40
         height: 30
         enabled: skin.powerOn
-        tint: skin.powerOn ? "white" : "gray"
+        tint: enabled ? "white" : "gray"
         MouseArea {
             anchors.fill: parent
             anchors.margins: -10
@@ -432,7 +432,7 @@ SkinBase {
         width: 40
         height: 30
         enabled: skin.powerOn
-        tint: skin.powerOn ? "white" : "gray"
+        tint: enabled ? "white" : "gray"
         MouseArea {
             anchors.fill: parent
             anchors.margins: -10
@@ -521,22 +521,21 @@ SkinBase {
         onPaint: {
             const ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
-            if (skin.powerOn) {
-                const dx = width / cols, dy = height / rows, r = Math.min(dx, dy) * 0.26;
-                for (let c = 0; c < cols; ++c)
-                    for (let rw = 0; rw < rows; ++rw) {
-                        ctx.fillStyle = rw >= levels[c] ? skin.dotOff : (rw < 4 ? skin.dotLow : skin.dotHigh);
-                        ctx.beginPath();
-                        ctx.arc((c + 0.5) * dx, height - (rw + 0.5) * dy, r, 0, 2 * Math.PI);
-                        ctx.fill();
-                    }
-            }
+            const dx = width / cols, dy = height / rows, r = Math.min(dx, dy) * 0.26;
+            for (let c = 0; c < cols; ++c)
+                for (let rw = 0; rw < rows; ++rw) {
+                    ctx.fillStyle = rw >= levels[c] ? skin.dotOff : (rw < 4 ? skin.dotLow : skin.dotHigh);
+                    ctx.beginPath();
+                    ctx.arc((c + 0.5) * dx, height - (rw + 0.5) * dy, r, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
         }
     }
     Timer {
+        id: eqTimer
         interval: 110
         repeat: true
-        running: skin.playing && skin.visible
+        running: skin.powerOn
         onTriggered: eq.step()
     }
 

@@ -16,9 +16,10 @@ Window {
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
     readonly property bool startHidden: tray.available && settings.value("general/startInTray", false)
-    property bool playing: true
+    property bool playing: false
     property bool hidOpen: false
     property bool uiActive: false
+    property bool isPowerOn: false
 
     Item {
         Timer {
@@ -50,7 +51,8 @@ Window {
             "playing":   root.playing,
             "skinName":  skins[skinIndex].name,
             "status":    hid.getLastError,
-            "uiActive":  root.uiActive
+            "uiActive":  root.uiActive,
+            "powerOn" : root.isPowerOn,
         })
     }
     onSkinIndexChanged: loadSkin()
@@ -61,6 +63,7 @@ Window {
     Binding { target: loader.item; property: "playing";    value: root.playing;  when: loader.item }
     Binding { target: loader.item; property: "skinName";   value: root.skins[root.skinIndex].name; when: loader.item }
     Binding { target: loader.item; property: "status";     value: hid.getLastError; when: loader.item }
+    Binding { target: loader.item; property: "powerOn";    value: root.isPowerOn; when: loader.item }
 
     Connections {
         target: loader.item
@@ -107,7 +110,7 @@ Window {
     Connections {
         target: hid
         function onLastErrorChanged(){
-             console.log("Hid last error:", hid.getLastError)
+             console.log("Hid last error:", hid.getLastError)            
         }
     }
 
@@ -116,6 +119,14 @@ Window {
         function onReportReceived(data){
              const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
              console.log("Error while the report's ack processing:", spacedHex)
+        }
+    }
+
+    Connections {
+        target: hid
+        function onIsSwitchedOn(enabled){
+            root.isPowerOn = enabled
+            console.log("Device powered",root.isPowerOn?"on":"off")
         }
     }
 
