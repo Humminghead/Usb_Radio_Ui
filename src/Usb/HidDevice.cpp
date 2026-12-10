@@ -90,6 +90,7 @@ struct Device::DataImpl {
     std::size_t m_consecutiveRetransmits{0};
 };
 
+
 Device::Device(int vid, int pid, QObject *parent)
     : QObject(parent), m_data{new Device::DataImpl, [](auto *p) { delete p; }} {
     m_data->m_usb.vid = vid;
@@ -277,23 +278,34 @@ bool Device::seek(int dir) {
     return setFrequency(tFreq);
 }
 
-bool Device::powerUp() {
+bool Device::devPowerUp() {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
     }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::PowerUp), 875));
+    return true;
+}
 
+bool Device::devReset() {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::Reset), 0));
+    return true;
+}
+
+auto Device::MakeReport(const uint8_t id, const quint16 value) -> HostReport {
     HostReport report;
     report.Id = HOST_CMD_REPORT_ID;
 
-    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&report.Data)};
-    p->Command = CommandId::PowerUp;
+    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&(report.Data))};
     p->SeqId = m_data->m_seqId++;
-    p->Value = quint16(875);
+    p->Command = static_cast<CommandId>(id);
+    p->Value = value;
 
-    m_data->m_reports.EmplaceBack(std::move(report));
-
-    return true;
+    return report;
 }
 
 void Device::ReportHanlerLoop() {
@@ -390,6 +402,7 @@ void Device::ReportHanlerLoop() {
                         ///\todo
                     } else if (cmd == Command::Reset) {
                         ///\todo
+                        emit resetDone();
                     } else {
                         ///\todo log unknown command
                     }

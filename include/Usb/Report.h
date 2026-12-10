@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstring>
 #include <stdint.h>
 
 namespace Usb::Hid {
@@ -35,6 +36,7 @@ constexpr size_t CommandIdLen = 11;
 */
 //clang-format on
 struct HostReport {
+    HostReport() { std::memset(&Data[0], 0x00, sizeof(Data)); }
     uint8_t Id{0};
     uint8_t Data[7];
 };

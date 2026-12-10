@@ -6,6 +6,8 @@
 
 namespace Usb::Hid {
 
+struct HostReport;
+
 /*!
  * \brief USB HID device talking over interrupt endpoints (falls back to SET_REPORT
  * on the control endpoint if the interface has no interrupt OUT endpoint).
@@ -18,7 +20,7 @@ class Device : public QObject {
 
     const size_t RetransmitCount = 3;
     const size_t ErrorCount = 5;
-    const std::chrono::milliseconds TransferTimeoutMs{200};
+    const std::chrono::milliseconds TransferTimeoutMs{600}; // waiting up to TransferTimeoutMs for a HostReport packet
 
   public:
     explicit Device(int vid, int pid, QObject *parent = nullptr);
@@ -34,7 +36,8 @@ class Device : public QObject {
     Q_INVOKABLE void close();
     Q_INVOKABLE bool setFrequency(double mhz); // 87.5 .. 108.0
     Q_INVOKABLE bool seek(int direction);      // +1 / -1 (0.1 MHz steps)
-    Q_INVOKABLE bool powerUp();
+    Q_INVOKABLE bool devPowerUp();
+    Q_INVOKABLE bool devReset();
 
   signals:
     void isSwitchedOn(bool);
@@ -48,6 +51,7 @@ class Device : public QObject {
     void reportReceived(const QByteArray &data); // raw 7-byte input report    
 
   private:
+    auto MakeReport(const uint8_t id, const quint16 value) -> HostReport;
     bool SendReport(const uint8_t* data, const std::size_t size);
     void ReportHanlerLoop();
     void Fail(const QString &msg);
