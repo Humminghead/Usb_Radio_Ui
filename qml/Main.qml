@@ -3,15 +3,26 @@ import QtQuick.Window
 
 Window {
     id: root
-    width: 360; height: 600; visible: !startHidden
+    width: 360
+    height: 600
+    visible: !startHidden
     title: "HID Radio"
     color: "#202020"
 
     // ---- Skin registry: add a new skin = add a file + one line here ----
     readonly property var skins: [
-        { name: "Road Radio", source: "skins/RoadRadioSkin.qml" },
-        { name: "Nokia",   source: "skins/NokiaSkin.qml" },
-        { name: "Minimal", source: "skins/MinimalSkin.qml" }
+        {
+            name: "Road Radio",
+            source: "skins/RoadRadioSkin.qml"
+        },
+        {
+            name: "Nokia",
+            source: "skins/NokiaSkin.qml"
+        },
+        {
+            name: "Minimal",
+            source: "skins/MinimalSkin.qml"
+        }
     ]
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
@@ -24,9 +35,11 @@ Window {
     Item {
         Timer {
             id: timer
-            interval: 500; running: false; repeat: true
+            interval: 500
+            running: false
+            repeat: true
             onTriggered: {
-                if(!hidOpen){
+                if (!hidOpen) {
                     hidOpen = hid.open();
                 }
 
@@ -34,7 +47,9 @@ Window {
             }
         }
 
-        Text { id: time }
+        Text {
+            id: time
+        }
     }
 
     Loader {
@@ -48,85 +63,145 @@ Window {
         loader.setSource(Qt.resolvedUrl(skins[skinIndex].source), {
             "frequency": hid.Frequency,
             "connected": hid.Connected,
-            "playing":   root.playing,
-            "skinName":  skins[skinIndex].name,
-            "stationInfo":    hid.getLastError,
-            "uiActive":  root.uiActive,
-            "powerOn" : root.isPowerOn,
-        })
+            "playing": root.playing,
+            "skinName": skins[skinIndex].name,
+            "stationInfo": hid.getLastError,
+            "uiActive": root.uiActive,
+            "powerOn": root.isPowerOn
+        });
     }
     onSkinIndexChanged: loadSkin()
 
     // Everything a skin gets/sends is defined by SkinBase.qml
-    Binding { target: loader.item; property: "frequency"; value: hid.Frequency; when: loader.item }
-    Binding { target: loader.item; property: "connected";  value: hid.Connected; when: loader.item }
-    Binding { target: loader.item; property: "playing";    value: root.playing;  when: loader.item }
-    Binding { target: loader.item; property: "skinName";   value: root.skins[root.skinIndex].name; when: loader.item }
-    Binding { target: loader.item; property: "stationInfo";     value: hid.getLastError; when: loader.item }
-    Binding { target: loader.item; property: "powerOn";    value: root.isPowerOn; when: loader.item }
+    Binding {
+        target: loader.item
+        property: "frequency"
+        value: hid.Frequency
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "connected"
+        value: hid.Connected
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "playing"
+        value: root.playing
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "skinName"
+        value: root.skins[root.skinIndex].name
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "stationInfo"
+        value: hid.getLastError
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "powerOn"
+        value: root.isPowerOn
+        when: loader.item
+    }
 
     Connections {
         target: loader.item
-        function onTuneRequested(mhz) { hid.setFrequency(mhz) }
-        function onStepRequested(dir) { hid.seek(dir) }
-        function onPlayToggled()      { root.playing = !root.playing }   // TODO: send mute/play command if your firmware has one
-        function onPowerUpToggled()   { if (!root.isPowerOn){hid.devReset(); hid.devPowerUp();}else{hid.devPowerDown();} }
-        function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/ }
-        function onSettingsRequested() { root.settingsOpen = true }
+        function onTuneRequested(mhz) {
+            hid.setFrequency(mhz);
+        }
+        function onStepRequested(dir) {
+            hid.seek(dir);
+        }
+        function onPlayToggled() {
+            root.playing = !root.playing;
+        }   // TODO: send mute/play command if your firmware has one
+        function onPowerUpToggled() {
+            if (!root.isPowerOn) {
+                hid.devReset();
+                hid.devPowerUp();
+            } else {
+                hid.devPowerDown();
+            }
+        }
+        function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
+        }
+        function onSettingsRequested() {
+            root.settingsOpen = true;
+        }
     }
 
     // ---- tray: fold / unfold ----
     function toggleWindow() {
         if (root.visible && root.visibility !== Window.Minimized) {
-            root.hide()
+            root.hide();
         } else {
-            root.showNormal(); root.raise(); root.requestActivate()
+            root.showNormal();
+            root.raise();
+            root.requestActivate();
         }
     }
     onVisibleChanged: tray.windowVisible = visible
     // close button folds into the tray (only when a tray exists)
-    onClosing: (close) => {
+    onClosing: close => {
         if (tray.available) {
-            if (settings.value("general/closeToTray", true)) { close.accepted = false; root.hide() }
-            else Qt.quit()
+            if (settings.value("general/closeToTray", true)) {
+                close.accepted = false;
+                root.hide();
+            } else
+                Qt.quit();
         }
     }
-    Binding { target: tray; property: "connected"; value: hid.Connected }
+    Binding {
+        target: tray
+        property: "connected"
+        value: hid.Connected
+    }
     Connections {
         target: tray
-        function onToggleRequested()        { root.toggleWindow() }
-        function onConnectToggleRequested() { /*hid.Connected ? hid.close() : hid.open()*/ }
-        function onQuitRequested()          { Qt.quit() }
+        function onToggleRequested() {
+            root.toggleWindow();
+        }
+        function onConnectToggleRequested() { /*hid.Connected ? hid.close() : hid.open()*/
+        }
+        function onQuitRequested() {
+            Qt.quit();
+        }
     }
 
     Connections {
         target: hid
         function onReportReceived(data) {
             // TODO: decode the 7-byte input report (Report ID 1) here
-            console.log("RX:", Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, "0")).join(" "))
+            console.log("RX:", Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, "0")).join(" "));
         }
     }
 
     Connections {
         target: hid
-        function onLastErrorChanged(){
-             console.log("Hid last error:", hid.getLastError)            
+        function onLastErrorChanged() {
+            console.log("Hid last error:", hid.getLastError);
         }
     }
 
     Connections {
         target: hid
-        function onReportReceived(data){
-             const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
-             console.log("Error while the report's ack processing:", spacedHex)
+        function onReportReceived(data) {
+            const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
+            console.log("Error while the report's ack processing:", spacedHex);
         }
     }
 
     Connections {
         target: hid
-        function onIsSwitchedOn(enabled){
-            root.isPowerOn = enabled
-            console.log("Device powered",root.isPowerOn?"on":"off")
+        function onIsSwitchedOn(enabled) {
+            root.isPowerOn = enabled;
+            console.log("Device powered", root.isPowerOn ? "on" : "off");
         }
     }
 
@@ -134,15 +209,24 @@ Window {
     SettingsPage {
         id: settingsPage
         z: 100
-        width: root.width; height: root.height
+        width: root.width
+        height: root.height
         x: root.settingsOpen ? 0 : root.width
         visible: x < root.width
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
         skins: root.skins
         skinIndex: root.skinIndex
         playing: root.playing
         onCloseRequested: root.settingsOpen = false
-        onSkinSelected: (i) => { root.skinIndex = i; settings.setValue("general/skin", i) }
+        onSkinSelected: i => {
+            root.skinIndex = i;
+            settings.setValue("general/skin", i);
+        }
         onMuteToggled: root.playing = !root.playing
     }
 
@@ -150,14 +234,15 @@ Window {
     Connections {
         target: settings
         function onValueChanged(key) {
-            if (key === "")                    root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, settings.value("general/skin", 0)))
-            else if (key === "audio/volume")   { /* TODO: hid.setVolume(settings.value(key, 80)) once Device has it */ }
+            if (key === "")
+                root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, settings.value("general/skin", 0)));
+            else if (key === "audio/volume") { /* TODO: hid.setVolume(settings.value(key, 80)) once Device has it */ }
         }
     }
 
     Component.onCompleted: {
-        tray.windowVisible = root.visible
-        loadSkin()
-        timer.running = settings.value("hardware/autoConnect", true)
+        tray.windowVisible = root.visible;
+        loadSkin();
+        timer.running = settings.value("hardware/autoConnect", true);
     }
 }
