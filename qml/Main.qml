@@ -70,7 +70,7 @@ Window {
         function onTuneRequested(mhz) { hid.setFrequency(mhz) }
         function onStepRequested(dir) { hid.seek(dir) }
         function onPlayToggled()      { root.playing = !root.playing }   // TODO: send mute/play command if your firmware has one
-        function onPowerUpToggled()   { hid.devReset(); hid.devPowerUp(); }
+        function onPowerUpToggled()   { if (!root.isPowerOn){hid.devReset(); hid.devPowerUp();}else{hid.devPowerDown();} }
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/ }
         function onSettingsRequested() { root.settingsOpen = true }
     }
