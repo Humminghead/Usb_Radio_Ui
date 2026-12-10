@@ -37,6 +37,7 @@ class Device : public QObject {
     Q_INVOKABLE bool setFrequency(double mhz); // 87.5 .. 108.0
     Q_INVOKABLE bool seek(int direction);      // +1 / -1 (0.1 MHz steps)
     Q_INVOKABLE bool devPowerUp();
+    Q_INVOKABLE bool devPowerDown();;
     Q_INVOKABLE bool devReset();
 
   signals:

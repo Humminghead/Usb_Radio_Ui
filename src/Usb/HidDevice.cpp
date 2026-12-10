@@ -90,7 +90,6 @@ struct Device::DataImpl {
     std::size_t m_consecutiveRetransmits{0};
 };
 
-
 Device::Device(int vid, int pid, QObject *parent)
     : QObject(parent), m_data{new Device::DataImpl, [](auto *p) { delete p; }} {
     m_data->m_usb.vid = vid;
@@ -284,6 +283,15 @@ bool Device::devPowerUp() {
         return false;
     }
     m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::PowerUp), 875));
+    return true;
+}
+
+bool Device::devPowerDown(){
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::PowerDown), 0));
     return true;
 }
 
