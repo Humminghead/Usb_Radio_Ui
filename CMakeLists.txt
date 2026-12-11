@@ -9,54 +9,52 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Widgets Multimedia)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
 
+# Glob all source files
+file(GLOB_RECURSE SOURCES
+    "src/*.cpp"
+    "include/*.h"
+)
+
+# Glob all QML files
+file(GLOB_RECURSE QML_FILES
+    "qml/*.qml"
+)
+
+# Glob all resource files
+file(GLOB_RECURSE RESOURCES
+    "qml/skins/icons/*.png"
+)
+
+# Set Qt policies to suppress warnings
+qt6_policy(SET QTP0001 NEW)
+qt6_policy(SET QTP0004 NEW)
+
 add_executable(hid_radio main.cpp)
 
 target_include_directories(${PROJECT_NAME}
-                           PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+# Convert absolute paths to relative paths for QML files
+set(RELATIVE_QML_FILES "")
+foreach(qml_file ${QML_FILES})
+    file(RELATIVE_PATH rel_path ${CMAKE_CURRENT_SOURCE_DIR} ${qml_file})
+    list(APPEND RELATIVE_QML_FILES ${rel_path})
+endforeach()
+
+# Convert absolute paths to relative paths for resources
+set(RELATIVE_RESOURCES "")
+foreach(resource_file ${RESOURCES})
+    file(RELATIVE_PATH rel_path ${CMAKE_CURRENT_SOURCE_DIR} ${resource_file})
+    list(APPEND RELATIVE_RESOURCES ${rel_path})
+endforeach()
 
 qt_add_qml_module(
-  hid_radio
-  URI
-  Radio
-  VERSION
-  1.0
-  SOURCES
-    src/Usb/HidDevice.cpp
-    include/Usb/HidDevice.h
-    include/Usb/Report.h
-    src/Audio/SettingsComboBoxModel.cpp
-    include/Audio/SettingsComboBoxModel.h
-    src/Audio/AudioDeviceList.cpp
-    include/Audio/AudioDeviceList.h
-    src/Audio/AudioFormatList.cpp
-    include/Audio/AudioFormatList.h
-    src/Settings/AppSettings.cpp
-    include/Settings/AppSettings.h
-    src/Tray/TrayController.cpp
-    include/Tray/TrayController.h
-  QML_FILES
-    qml/Main.qml
-    qml/SettingsPage.qml
-    qml/SettingsGroup.qml
-    qml/SettingRow.qml
-    qml/SettingSwitch.qml
-    qml/SettingChoice.qml
-    qml/SettingSlider.qml
-    qml/SettingInfo.qml
-    qml/SettingButton.qml
-    qml/SettingsComboBox.qml
-    qml/GeneralPage.qml
-    qml/AudioPage.qml
-    qml/HardwarePage.qml
-    qml/skins/SkinBase.qml
-    qml/skins/RoadRadioSkin.qml
-    qml/skins/NokiaSkin.qml
-    qml/skins/MinimalSkin.qml
-  RESOURCES
-    qml/skins/icons/power_round_off.png
-    qml/skins/icons/power_round_on.png
-    qml/skins/icons/arrow_btn_l.png
-    qml/skins/icons/arrow_btn_r.png
-  )
+    hid_radio
+    URI Radio
+    VERSION 1.0
+    SOURCES ${SOURCES}
+    QML_FILES ${RELATIVE_QML_FILES}
+    RESOURCES ${RELATIVE_RESOURCES}
+)
 
 target_link_libraries(hid_radio PRIVATE Qt6::Quick Qt6::Widgets Qt6::Multimedia PkgConfig::LIBUSB)
