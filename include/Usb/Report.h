@@ -6,6 +6,7 @@
 
 namespace Usb::Hid {
 
+const uint8_t HOST_PROPERTY_REPORT_ID{4};
 const uint8_t HOST_CMD_REPORT_ACK{3};
 const uint8_t HOST_CMD_REPORT_ID{2};
 const uint8_t DEVICE_TELEMETRY_REPORT_ID{1};
@@ -48,6 +49,17 @@ struct HostReport {
     uint8_t Data[7];
 };
 
+struct HostProperty{
+    uint16_t Id{0};
+    uint16_t Value{0};
+};
+
+struct HostProperyReport {
+    uint8_t SeqId{0};    
+    HostProperty Property;
+    uint8_t Reserved[2]{0,0};
+};
+
 struct HostCommandReport {
     uint8_t SeqId{0};
     CommandId Command{0};
@@ -64,9 +76,8 @@ struct DeviceTelemetryReport {
 };
 
 struct HostCommandReportAck {
-    uint8_t SeqId{0};
-    CommandId Command{0};
-    uint8_t Reserved[5]{0, 0, 0, 0, 0};
+    uint8_t SeqId{0};    
+    uint8_t Reserved[6]{0, 0, 0, 0, 0};
 };
 #pragma pack(pop)
 

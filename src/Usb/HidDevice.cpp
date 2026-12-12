@@ -304,6 +304,30 @@ bool Device::devReset() {
     return true;
 }
 
+bool Device::devSetProperty(quint16 property, quint16 value) {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+
+    m_data->m_reports.EmplaceBack(MakeHostReportFromProperty(HostProperty{property, value}));
+
+    return true;
+}
+
+auto Device::MakeHostReportFromProperty(HostProperty &&property) -> HostReport {
+    HostReport report;
+    report.Id = HOST_PROPERTY_REPORT_ID;
+
+    auto *p{reinterpret_cast<HostProperyReport *>(&(report.Data))};
+    p->SeqId = m_data->m_seqId++;
+    // p->Command = CommandId::SetProperty;
+    p->Property = std::forward<HostProperty>(property); // Si47xx property
+
+    return report;
+}
+
+
 auto Device::MakeReport(const uint8_t id, const quint16 value) -> HostReport {
     HostReport report;
     report.Id = HOST_CMD_REPORT_ID;
@@ -390,7 +414,7 @@ void Device::ReportHanlerLoop() {
                         continue;
 
                     // Signal tree
-                    if (auto cmd = ack->Command; cmd == Command::Ping) {
+                    if (auto cmd = rp->Command; cmd == Command::Ping) {
                         ///\todo
                     } else if (cmd == Command::PowerUp) {
                         emit isSwitchedOn(true);

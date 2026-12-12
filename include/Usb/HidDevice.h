@@ -6,6 +6,7 @@
 
 namespace Usb::Hid {
 
+struct HostProperty;
 struct HostReport;
 
 /*!
@@ -39,6 +40,7 @@ class Device : public QObject {
     Q_INVOKABLE bool devPowerUp();
     Q_INVOKABLE bool devPowerDown();;
     Q_INVOKABLE bool devReset();
+    Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
 
   signals:
     void isSwitchedOn(bool);
@@ -49,14 +51,15 @@ class Device : public QObject {
     void resetDone();
     void connectedChanged();
     void lastErrorChanged();
-    void reportReceived(const QByteArray &data); // raw 7-byte input report    
+    void reportReceived(const QByteArray &data); // raw 7-byte input report
+    void propertySet(quint16 property);
 
   private:
     auto MakeReport(const uint8_t id, const quint16 value) -> HostReport;
+    auto MakeHostReportFromProperty(HostProperty &&property)  -> HostReport;
     bool SendReport(const uint8_t* data, const std::size_t size);
     void ReportHanlerLoop();
     void Fail(const QString &msg);
-
     void FailAsync(const QString &msg);
 
     class DataImpl;
