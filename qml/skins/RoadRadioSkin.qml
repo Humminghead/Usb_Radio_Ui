@@ -74,7 +74,7 @@ SkinBase {
         }
     }
     onActiveFrequencyChanged: {
-        if (!skin.dragging){            
+        if (!skin.dragging) {
             skin.displayFrequency = skin.activeFrequency;
         }
     }
@@ -205,7 +205,7 @@ SkinBase {
             width: 14
             height: 14
             radius: 7
-            color: enabled? skin.accent :skin.gray
+            color: enabled ? skin.accent : skin.gray
             y: 5
             x: skin.powerOn ? 5 : 33
             Behavior on x {
@@ -356,55 +356,55 @@ SkinBase {
             property real wheelStep: 0.1
             property real accumulatedDeltaY: 0
 
-            function requestTune(mhz){
-                if (Math.abs(mhz - skin.activeFrequency) > 0.01){
+            function requestTune(mhz) {
+                if (Math.abs(mhz - skin.activeFrequency) > 0.01) {
                     skin.tuneRequested(mhz);
                 }
             }
 
             Timer {
-                    id: wheelDebounce
-                    interval: 250
-                    repeat: false
-                    onTriggered: {
-                        const curFreq = Math.max(skin.minFreq, Math.min(skin.maxFreq, Math.round((skin.activeFrequency+rulerArea.accumulatedDeltaY)*10)/10));
-                        rulerArea.requestTune(curFreq);
-                        rulerArea.accumulatedDeltaY = 0
-                    }
+                id: wheelDebounce
+                interval: 250
+                repeat: false
+                onTriggered: {
+                    const curFreq = Math.max(skin.minFreq, Math.min(skin.maxFreq, Math.round((skin.activeFrequency + rulerArea.accumulatedDeltaY) * 10) / 10));
+                    rulerArea.requestTune(curFreq);
+                    rulerArea.accumulatedDeltaY = 0;
                 }
+            }
 
             onPressed: m => {
                 skin.dragging = true;
                 startX = m.x;
-                startF = skin.displayFrequency;                                    
+                startF = skin.displayFrequency;
             }
             onPositionChanged: m => {
-                const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;                
-                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));                
+                const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
+                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
             }
             onReleased: {
                 skin.dragging = false;
-                requestTune(skin.displayFrequency)
+                requestTune(skin.displayFrequency);
             }
             onCanceled: {
                 skin.dragging = false;
-                skin.displayFrequency = skin.activeFrequency;                
+                skin.displayFrequency = skin.activeFrequency;
             }
-            onWheel: (wheel) => {
+            onWheel: wheel => {
                 startF = skin.displayFrequency;
 
                 if (wheel.modifiers & Qt.ControlModifier) {
-                    wheelStep = wheel.pixelDelta.y>0?0.5:-0.5;
+                    wheelStep = wheel.pixelDelta.y > 0 ? 0.5 : -0.5;
                 } else {
-                    wheelStep = wheel.pixelDelta.y>0?0.1:-0.1;
+                    wheelStep = wheel.pixelDelta.y > 0 ? 0.1 : -0.1;
                 }
 
-                if (wheel.inverted){
-                         wheelStep = wheelStep*(-1);
+                if (wheel.inverted) {
+                    wheelStep = wheelStep * (-1);
                 }
 
                 accumulatedDeltaY += wheelStep;
-                wheelDebounce.restart()
+                wheelDebounce.restart();
             }
         }
     }
