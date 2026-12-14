@@ -16,7 +16,7 @@ struct HostReport;
 class Device : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)
-    Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
+    // Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
     Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
 
     const size_t RetransmitCount = 3;
@@ -28,14 +28,14 @@ class Device : public QObject {
     ~Device() override;
 
     bool Connected() const;
-    double Frequency() const;
+    // double Frequency() const;
     QString getLastError() const;
 
     // By JavaScript and QML convention, any function or constructor name that begins with an uppercase letter is
     // treated as a constructor function
     Q_INVOKABLE bool open();
     Q_INVOKABLE void close();
-    Q_INVOKABLE bool setFrequency(double mhz); // 87.5 .. 108.0
+    Q_INVOKABLE bool devSetFrequency(double mhz); // 87.5 .. 108.0
     Q_INVOKABLE bool seek(int direction);      // +1 / -1 (0.1 MHz steps)
     Q_INVOKABLE bool devPowerUp();
     Q_INVOKABLE bool devPowerDown();;
@@ -44,7 +44,7 @@ class Device : public QObject {
 
   signals:
     void isSwitchedOn(bool);
-    void frequencyChanged();
+    void frequencyChanged(double);
     void singnalQuality(QByteArray); // AN332 p.75
     void volumeChanged(uint8_t);
     void seekDone();

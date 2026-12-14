@@ -80,9 +80,7 @@ template <class T> class ReportStorage {
 struct Device::DataImpl {
     DeviceConnection m_usb{};
     std::atomic<bool> m_running{false};
-    std::thread m_reader;
-    std::atomic<double> m_frequencyCurrent{0};
-    std::atomic<double> m_frequencyRequested{0};
+    std::thread m_reader;    
     QString m_error;
     uint8_t m_seqId{1};
     ReportStorage<HostReport> m_reports{};
@@ -111,10 +109,6 @@ Device::~Device() {
 
 bool Device::Connected() const {
     return m_data->m_usb.handle != nullptr;
-}
-
-double Device::Frequency() const {
-    return m_data->m_frequencyCurrent.load();
 }
 
 QString Device::getLastError() const {
@@ -250,31 +244,24 @@ bool Device::SendReport(const uint8_t *data, const std::size_t size) {
     return true;
 }
 
-bool Device::setFrequency(double mhz) {
+bool Device::devSetFrequency(double mhz) {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
     }
 
     // Check that a given value stays in a given range
-    mhz = qBound(87.5, qRound(mhz * 10) / 10.0, 108.0);
+    mhz = qBound(87.5, qRound(mhz * 10) / 10.0, 108.0);    
 
-    m_data->m_frequencyRequested.store(mhz);
-
-    HostReport report;
-    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&report)};
-    p->Command = CommandId::TuneFreq;
-    p->SeqId = m_data->m_seqId++;
-    p->Value = quint16(qRound(mhz * 10));
-
-    m_data->m_reports.EmplaceBack(std::move(report));
+    m_data->m_reports.EmplaceBack(MakeReport(
+        static_cast<uint8_t>(CommandId::TuneFreq), quint16(qRound(mhz * 100))));
 
     return true;
 }
 
-bool Device::seek(int dir) {
-    auto tFreq = m_data->m_frequencyRequested.load() + 0.1 * (dir > 0 ? 1 : -1);
-    return setFrequency(tFreq);
+bool Device::seek(int dir) {    
+    // return devSetFrequency(tFreq);
+    return false;
 }
 
 bool Device::devPowerUp() {
@@ -422,6 +409,7 @@ void Device::ReportHanlerLoop() {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
                         ///\todo
+                        emit frequencyChanged(87.5);
                     } else if (cmd == Command::GetSignalQuality) {
                         ///\todo
                     } else if (cmd == Command::SetVolume) {

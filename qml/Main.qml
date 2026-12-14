@@ -31,6 +31,7 @@ Window {
     property bool hidOpen: false
     property bool uiActive: false
     property bool isPowerOn: false
+    property real currentFreq: 0.0
 
     Item {
         Timer {
@@ -39,11 +40,11 @@ Window {
             running: false
             repeat: true
             onTriggered: {
-                if (!hidOpen) {
-                    hidOpen = hid.open();
+                if (!root.hidOpen) {
+                    root.hidOpen = hid.open();
                 }
 
-                timer.running = !hidOpen;
+                timer.running = !root.hidOpen;
             }
         }
 
@@ -61,7 +62,7 @@ Window {
     // loaded skin starts at the confirmed frequency and never replays an animation.
     function loadSkin() {
         loader.setSource(Qt.resolvedUrl(skins[skinIndex].source), {
-            "frequency": hid.Frequency,
+            "activeFrequency": root.currentFreq,
             "connected": hid.Connected,
             "playing": root.playing,
             "skinName": skins[skinIndex].name,
@@ -75,8 +76,8 @@ Window {
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
         target: loader.item
-        property: "frequency"
-        value: hid.Frequency
+        property: "activeFrequency"
+        value: root.currentFreq
         when: loader.item
     }
     Binding {
@@ -113,7 +114,8 @@ Window {
     Connections {
         target: loader.item
         function onTuneRequested(mhz) {
-            hid.setFrequency(mhz);
+            hid.devSetFrequency(mhz);
+            root.currentFreq = mhz;
         }
         function onStepRequested(dir) {
             hid.seek(dir);
@@ -125,6 +127,8 @@ Window {
             if (!root.isPowerOn) {
                 hid.devReset();
                 hid.devPowerUp();
+                // console.log("Freq:",root.currentFreq)
+                // hid.devSetFrequency(root.currentFreq);
             } else {
                 hid.devPowerDown();
             }
@@ -171,6 +175,15 @@ Window {
         }
         function onQuitRequested() {
             Qt.quit();
+        }
+    }
+
+    Connections {
+        target: hid
+        function onFrequencyChanged(mhz) {
+            // TODO: decode the 7-byte input report (Report ID 1) here
+            // root.currentFreq = mhz;
+            console.log("frequency changed: ", mhz);
         }
     }
 

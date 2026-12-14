@@ -58,12 +58,12 @@ SkinBase {
                 return i + (f - p[i].f) / (p[i + 1].f - p[i].f);
         return p.length - 1;
     }
-    readonly property var activePreset: presetAt(frequency)           // confirmed frequency
+    readonly property var activePreset: presetAt(activeFrequency)           // confirmed frequency
     readonly property real presetPos: presetPosition(displayFrequency) // visual position
 
     // ---- skin-local animation state (see SkinBase) ----
-    property real displayFrequency: frequency === 0.0 ? minFreq : frequency
-    property bool dragging: false    
+    property real displayFrequency: skin.activeFrequency === 0.0 ? minFreq : skin.activeFrequency
+    property bool dragging: false
     property bool favorite: false
 
     Behavior on displayFrequency {
@@ -73,9 +73,10 @@ SkinBase {
             easing.type: Easing.OutCubic
         }
     }
-    onFrequencyChanged: {
-        if (!skin.dragging)
-            skin.displayFrequency = skin.frequency;
+    onActiveFrequencyChanged: {
+        if (!skin.dragging){            
+            skin.displayFrequency = skin.activeFrequency;
+        }
     }
     onPlayingChanged: {
         if (!skin.playing)
@@ -238,17 +239,17 @@ SkinBase {
         readonly property real sideMHz: Math.ceil((width / 2) / pxPerMHz) + 2
 
         // Lowest frequency any tick may have (below the band).
-        readonly property real lowFreq: skin.minFreq - sideMHz
+        readonly property real firstFreq: Math.floor(skin.minFreq - sideMHz)
 
         // Number of ticks to cover lowFreq … maxFreq + sideMHz.
-        readonly property int tickCount: Math.ceil((skin.maxFreq + sideMHz - lowFreq) / 0.2) + 1
+        readonly property int tickCount: Math.round((skin.maxFreq + sideMHz - firstFreq) * 5) + 1
 
         Repeater {
             model: ruler.tickCount
             delegate: Item {
-                readonly property real freq: ruler.lowFreq + index * 0.2
+                readonly property real freq: ruler.firstFreq + index * 0.2
                 readonly property real k: Math.max(0, 1 - Math.abs(freq - skin.displayFrequency) / 2.6)
-                readonly property bool whole: index % 5 === 0
+                readonly property bool whole: index % 5 === 0      // every 1 MHz, and it *is* an integer
                 x: ruler.width / 2 + (freq - skin.displayFrequency) * ruler.pxPerMHz
                 visible: x > -30 && x < ruler.width + 30
                 Rectangle {
@@ -259,12 +260,21 @@ SkinBase {
                     radius: 1
                     color: Qt.rgba(0.35 + 0.62 * parent.k, 0.33 + 0.64 * parent.k, 0.45 + 0.52 * parent.k, 1)
                 }
+                Rectangle {
+                    x: -7
+                    y: 45
+                    width: 1
+                    height: 4
+                    radius: 1
+                    color: Qt.rgba(0.35 + 0.42 * parent.k, 0.33 + 0.44 * parent.k, 0.45 + 0.32 * parent.k, 1)
+                    visible: true
+                }
                 Text {
                     visible: parent.whole
                     x: -width / 2
                     y: 1
-                    text: Math.round(parent.freq)
-                    font.pixelSize: 17 + 2 * parent.k
+                    text: Math.round(parent.freq)      // exact integer now
+                    font.pixelSize: 17 + 2 * parent.k  // (optional: smooth, see note)
                     color: Qt.rgba(0.42 + 0.55 * parent.k, 0.41 + 0.56 * parent.k, 0.52 + 0.45 * parent.k, 1)
                 }
             }
@@ -339,27 +349,62 @@ SkinBase {
         }
 
         MouseArea {
+            id: rulerArea
             anchors.fill: parent
             property real startX
             property real startF: skin.displayFrequency
+            property real wheelStep: 0.1
+            property real accumulatedDeltaY: 0
+
+            function requestTune(mhz){
+                if (Math.abs(mhz - skin.activeFrequency) > 0.01){
+                    skin.tuneRequested(mhz);
+                }
+            }
+
+            Timer {
+                    id: wheelDebounce
+                    interval: 250
+                    repeat: false
+                    onTriggered: {
+                        const curFreq = Math.max(skin.minFreq, Math.min(skin.maxFreq, Math.round((skin.activeFrequency+rulerArea.accumulatedDeltaY)*10)/10));
+                        rulerArea.requestTune(curFreq);
+                        rulerArea.accumulatedDeltaY = 0
+                    }
+                }
 
             onPressed: m => {
                 skin.dragging = true;
                 startX = m.x;
-                startF = skin.displayFrequency;
+                startF = skin.displayFrequency;                                    
             }
             onPositionChanged: m => {
-                const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
-                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
+                const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;                
+                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));                
             }
             onReleased: {
                 skin.dragging = false;
-                if (Math.abs(skin.displayFrequency - skin.frequency) > 0.01)
-                    skin.tuneRequested(skin.displayFrequency);
+                requestTune(skin.displayFrequency)
             }
             onCanceled: {
                 skin.dragging = false;
-                skin.displayFrequency = skin.frequency;
+                skin.displayFrequency = skin.activeFrequency;                
+            }
+            onWheel: (wheel) => {
+                startF = skin.displayFrequency;
+
+                if (wheel.modifiers & Qt.ControlModifier) {
+                    wheelStep = wheel.pixelDelta.y>0?0.5:-0.5;
+                } else {
+                    wheelStep = wheel.pixelDelta.y>0?0.1:-0.1;
+                }
+
+                if (wheel.inverted){
+                         wheelStep = wheelStep*(-1);
+                }
+
+                accumulatedDeltaY += wheelStep;
+                wheelDebounce.restart()
             }
         }
     }
