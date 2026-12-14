@@ -93,7 +93,7 @@ int main(int argc, char *argv[]) {
         &QQmlApplicationEngine::objectCreationFailed,
         &app,
         [] { QCoreApplication::exit(-1); },
-        Qt::QueuedConnection);
+        Qt::QueuedConnection);    
 
     engine.loadFromModule("Radio", "Main");
 
@@ -101,5 +101,10 @@ int main(int argc, char *argv[]) {
     audioOutputs.Reset();
     audioInputs.Reset();
 
-    return app.exec();
+    // Power off immediately after the app exits
+    auto ret = app.exec();
+    hid.devPowerDown();
+    hid.Flush();
+
+    return ret;
 }

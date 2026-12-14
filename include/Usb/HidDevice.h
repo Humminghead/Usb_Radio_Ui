@@ -42,6 +42,8 @@ class Device : public QObject {
     Q_INVOKABLE bool devReset();
     Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
 
+    void Flush();
+
   signals:
     void isSwitchedOn(bool);
     void frequencyChanged(double);

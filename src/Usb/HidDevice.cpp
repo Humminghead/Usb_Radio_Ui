@@ -72,6 +72,11 @@ template <class T> class ReportStorage {
         return m_Queue.clear();
     }
 
+    auto Count() const {
+        std::lock_guard<std::mutex> g(m_Mutex);
+        return m_Queue.size();
+    }
+
   private:
     mutable std::mutex m_Mutex{};
     std::deque<T> m_Queue{};
@@ -300,6 +305,13 @@ bool Device::devSetProperty(quint16 property, quint16 value) {
     m_data->m_reports.EmplaceBack(MakeHostReportFromProperty(HostProperty{property, value}));
 
     return true;
+}
+
+void Device::Flush() {
+    for (auto n = 0; n < m_data->m_reports.Count(); n++) {
+        auto report = m_data->m_reports.CopyFront();
+        SendReport(reinterpret_cast<const uint8_t *>(&*report), sizeof(HostReport));
+    }
 }
 
 auto Device::MakeHostReportFromProperty(HostProperty &&property) -> HostReport {
