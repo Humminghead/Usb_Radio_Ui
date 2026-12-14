@@ -126,9 +126,7 @@ Window {
         function onPowerUpToggled() {
             if (!root.isPowerOn) {
                 hid.devReset();
-                hid.devPowerUp();
-                // console.log("Freq:",root.currentFreq)
-                // hid.devSetFrequency(root.currentFreq);
+                hid.devPowerUp();                
             } else {
                 hid.devPowerDown();
             }
@@ -215,6 +213,9 @@ Window {
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
             console.log("Device powered", root.isPowerOn ? "on" : "off");
+
+            if (enabled)
+                 hid.devSetFrequency(root.currentFreq);
         }
     }
 
