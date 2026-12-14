@@ -4,8 +4,7 @@ SettingsGroup {
     id: page
 
     SettingInfo { title: "Device"; description: "USB vendor : product ID"; infoText: "c0de:cafe" }
-    SettingInfo { title: "Status"; infoText: hid.Connected ? "Connected" : "Disconnected" }
-    SettingInfo { title: "Frequency"; infoText: hid.Frequency.toFixed(1) + " MHz" }
+    SettingInfo { title: "Status"; infoText: hid.Connected ? "Connected" : "Disconnected" }    
     SettingInfo { title: "Last error"; infoText: hid.getLastError || "—" }
     SettingButton {
         title: "Connection"
