@@ -394,12 +394,12 @@ SkinBase {
                 startF = skin.displayFrequency;
 
                 if (wheel.modifiers & Qt.ControlModifier) {
-                    wheelStep = wheel.pixelDelta.y > 0 ? 0.5 : -0.5;
+                    wheelStep = 0.5;
                 } else {
-                    wheelStep = wheel.pixelDelta.y > 0 ? 0.1 : -0.1;
+                    wheelStep = 0.1;
                 }
 
-                if (wheel.inverted) {
+                if (wheel.pixelDelta.x < 0 || wheel.pixelDelta.y < 0 || wheel.inverted) {
                     wheelStep = wheelStep * (-1);
                 }
 
