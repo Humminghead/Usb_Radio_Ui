@@ -6,6 +6,9 @@
 
 namespace Usb::Hid {
 
+struct HostProperty;
+struct HostReport;
+
 /*!
  * \brief USB HID device talking over interrupt endpoints (falls back to SET_REPORT
  * on the control endpoint if the interface has no interrupt OUT endpoint).
@@ -13,35 +16,52 @@ namespace Usb::Hid {
 class Device : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)
-    Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
-    Q_PROPERTY(QString LastError READ LastError NOTIFY lastErrorChanged)
+    // Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
+    Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
+
+    const size_t RetransmitCount = 3;
+    const size_t ErrorCount = 5;
+    const std::chrono::milliseconds TransferTimeoutMs{600}; // waiting up to TransferTimeoutMs for a HostReport packet
+
   public:
     explicit Device(int vid, int pid, QObject *parent = nullptr);
     ~Device() override;
 
     bool Connected() const;
-    double Frequency() const;
-    QString LastError() const;
+    // double Frequency() const;
+    QString getLastError() const;
 
     // By JavaScript and QML convention, any function or constructor name that begins with an uppercase letter is
     // treated as a constructor function
     Q_INVOKABLE bool open();
     Q_INVOKABLE void close();
-    Q_INVOKABLE bool setFrequency(double mhz); // 87.5 .. 108.0
+    Q_INVOKABLE bool devSetFrequency(double mhz); // 87.5 .. 108.0
     Q_INVOKABLE bool seek(int direction);      // +1 / -1 (0.1 MHz steps)
-    Q_INVOKABLE bool powerUp();
+    Q_INVOKABLE bool devPowerUp();
+    Q_INVOKABLE bool devPowerDown();;
+    Q_INVOKABLE bool devReset();
+    Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
+
+    void Flush();
 
   signals:
+    void isSwitchedOn(bool);
+    void frequencyChanged(double);
+    void singnalQuality(QByteArray); // AN332 p.75
+    void volumeChanged(uint8_t);
+    void seekDone();
+    void resetDone();
     void connectedChanged();
-    void frequencyChanged();
     void lastErrorChanged();
     void reportReceived(const QByteArray &data); // raw 7-byte input report
+    void propertySet(quint16 property);
 
   private:
+    auto MakeReport(const uint8_t id, const quint16 value) -> HostReport;
+    auto MakeHostReportFromProperty(HostProperty &&property)  -> HostReport;
     bool SendReport(const uint8_t* data, const std::size_t size);
     void ReportHanlerLoop();
     void Fail(const QString &msg);
-
     void FailAsync(const QString &msg);
 
     class DataImpl;

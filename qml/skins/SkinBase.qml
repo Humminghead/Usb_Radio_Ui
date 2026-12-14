@@ -7,14 +7,14 @@ import QtQuick
 // `frequency`. The shell never reads or writes it.
 Item {
     // state (set by app)
-    property real   frequency: minFreq
+    property real   activeFrequency: minFreq
     property bool   connected: false
     property bool   playing: false
     property bool   uiActive: false
-    property string skinName: ""
-    property string status: ""
-    property string stationName: "Station - " + frequency.toFixed(1) + " FM"
-    property string stationInfo: "COMRCIAL"
+    property string skinName: ""    
+    property string stationName: "Station - " + activeFrequency.toFixed(1) + " FM"
+    property string stationInfo: ""
+    property bool   powerOn: false
 
     // requests (handled by app)
     signal tuneRequested(real mhz)

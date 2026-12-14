@@ -15,7 +15,7 @@
 namespace Usb::Hid {
 
 // handle is only mutated while m_reader is not running
-struct DeviceConnection{
+struct DeviceConnection {
     libusb_context *context{nullptr};
     libusb_device_handle *handle{nullptr};
     int iface{-1};
@@ -25,15 +25,16 @@ struct DeviceConnection{
     uint8_t inEp{0};
 };
 
-class ReportStorage{
-public:
-    template<typename ... Args>
-    auto EmplaceBack(Args&&... args){
-        std::lock_guard<std::mutex>g(m_Mutex);
+template <class T> class ReportStorage {
+  public:
+    using value_type = T;
+
+    template <typename... Args> auto EmplaceBack(Args &&...args) {
+        std::lock_guard<std::mutex> g(m_Mutex);
         return m_Queue.emplace_back(std::forward<Args>(args)...);
     }
 
-    auto TryFront() -> std::optional<Usb::Hid::HostCommandReport> {
+    template <typename Tp> auto TryFront() -> std::optional<Tp> {
         std::lock_guard<std::mutex> g(m_Mutex);
         if (m_Queue.empty()) {
             return std::nullopt;
@@ -41,13 +42,29 @@ public:
         return m_Queue.front();
     }
 
-    auto AckFront(const uint8_t seqId) {
+    auto SwapFront(T &e) {
+        std::lock_guard<std::mutex> g(m_Mutex);
+        if (m_Queue.empty())
+            return;
+        std::swap(m_Queue.front(), e);
+    }
+
+    auto CopyFront() -> std::optional<T> {
         std::lock_guard<std::mutex> g(m_Mutex);
 
         if (m_Queue.empty())
-            return false;
+            return std::nullopt;
 
-        return m_Queue.front().SeqId == seqId ? m_Queue.pop_front(), true : false;
+        T tmp;
+        std::swap(tmp, m_Queue.front());
+        m_Queue.pop_front();
+
+        return std::move(tmp);
+    }
+
+    [[nodiscard]] auto PopFtont() {
+        std::lock_guard<std::mutex> g(m_Mutex);
+        m_Queue.pop_front();
     }
 
     auto Clear() {
@@ -55,42 +72,53 @@ public:
         return m_Queue.clear();
     }
 
-private:
+    auto Count() const {
+        std::lock_guard<std::mutex> g(m_Mutex);
+        return m_Queue.size();
+    }
+
+  private:
     mutable std::mutex m_Mutex{};
-    std::deque<Usb::Hid::HostCommandReport> m_Queue{};
+    std::deque<T> m_Queue{};
 };
 
-struct Device::DataImpl{
+struct Device::DataImpl {
     DeviceConnection m_usb{};
     std::atomic<bool> m_running{false};
-    std::thread m_reader;
-    std::atomic<double> m_frequencyCurrent{0};
-    std::atomic<double> m_frequencyRequested{0};
-    QString m_error;    
+    std::thread m_reader;    
+    QString m_error;
     uint8_t m_seqId{1};
-    ReportStorage m_reports{};
+    ReportStorage<HostReport> m_reports{};
     std::size_t m_consecutiveSendErrors{0};
+    std::size_t m_consecutiveRetransmits{0};
 };
 
-Device::Device(int vid, int pid, QObject *parent) : QObject(parent)
-    , m_data{new Device::DataImpl, [](auto * p){ delete p; }}
-{
+Device::Device(int vid, int pid, QObject *parent)
+    : QObject(parent), m_data{new Device::DataImpl, [](auto *p) { delete p; }} {
     m_data->m_usb.vid = vid;
     m_data->m_usb.pid = pid;
     libusb_init(&m_data->m_usb.context);
 }
 
 Device::~Device() {
+    m_data->m_running = false;
+
+    if (m_data->m_reader.joinable())
+        m_data->m_reader.join();
+
     close();
+
     if (m_data->m_usb.context)
         libusb_exit(m_data->m_usb.context);
 }
 
-bool Device::Connected() const { return m_data->m_usb.handle != nullptr; }
+bool Device::Connected() const {
+    return m_data->m_usb.handle != nullptr;
+}
 
-double Device::Frequency() const { return m_data->m_frequencyCurrent.load(); }
-
-QString Device::LastError() const { return m_data->m_error; }
+QString Device::getLastError() const {
+    return m_data->m_error;
+}
 
 void Device::Fail(const QString &msg) {
     if (m_data->m_error == msg)
@@ -131,7 +159,15 @@ bool Device::open() {
                 const auto &ep = d.endpoint[e];
                 if ((ep.bmAttributes & 3) != LIBUSB_TRANSFER_TYPE_INTERRUPT)
                     continue;
-                (ep.bEndpointAddress & LIBUSB_ENDPOINT_IN ? m_data->m_usb.inEp : m_data->m_usb.outEp) = ep.bEndpointAddress;
+
+                {
+                    auto epAddr = ep.bEndpointAddress;
+                    if ((ep.bEndpointAddress & LIBUSB_ENDPOINT_IN) == LIBUSB_ENDPOINT_IN) {
+                        m_data->m_usb.inEp = epAddr;
+                    } else {
+                        m_data->m_usb.outEp = epAddr;
+                    }
+                }
             }
         }
         libusb_free_config_descriptor(cfg);
@@ -155,9 +191,10 @@ bool Device::open() {
     }
 
     m_data->m_consecutiveSendErrors = 0;
+    m_data->m_consecutiveRetransmits = 0;
     m_data->m_running = true;
 
-    if (m_data->m_usb.inEp)
+    if (m_data->m_reader.get_id() == std::thread::id{})
         m_data->m_reader = std::thread(&Device::ReportHanlerLoop, this);
 
     emit connectedChanged();
@@ -165,13 +202,10 @@ bool Device::open() {
 }
 
 void Device::close() {
-    m_data->m_running = false;
-    if (m_data->m_reader.joinable())
-        m_data->m_reader.join();
-
     m_data->m_reports.Clear();
     m_data->m_seqId = 1;
     m_data->m_consecutiveSendErrors = 0;
+    m_data->m_consecutiveRetransmits = 0;
 
     if (m_data->m_usb.handle) {
         libusb_release_interface(m_data->m_usb.handle, m_data->m_usb.iface);
@@ -179,9 +213,15 @@ void Device::close() {
         m_data->m_usb.handle = nullptr;
         emit connectedChanged();
     }
+
+    m_data->m_usb.context = nullptr;
+    m_data->m_usb.handle = nullptr;
+    m_data->m_usb.iface = -1;
+    m_data->m_usb.outEp = 0;
+    m_data->m_usb.inEp = 0;
 }
 
-bool Device::SendReport(const uint8_t* data, const std::size_t size) {
+bool Device::SendReport(const uint8_t *data, const std::size_t size) {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
@@ -189,10 +229,18 @@ bool Device::SendReport(const uint8_t* data, const std::size_t size) {
     int rc{-1};
     if (m_data->m_usb.outEp) {
         int n = 0;
-        rc = libusb_interrupt_transfer(m_data->m_usb.handle, m_data->m_usb.outEp, const_cast<uint8_t*>(data), size, &n, 1000);
+        rc = libusb_interrupt_transfer(
+            m_data->m_usb.handle, m_data->m_usb.outEp, const_cast<uint8_t *>(data), size, &n, 1000);
     } else { // SET_REPORT, report type Output (0x02), report ID = data[0]
         rc = libusb_control_transfer(
-            m_data->m_usb.handle, 0x21, 0x09, 0x0200 | uint8_t(data[0]), m_data->m_usb.iface, const_cast<uint8_t*>(data), size, 1000);
+            m_data->m_usb.handle,
+            0x21,
+            0x09,
+            0x0200 | uint8_t(data[0]),
+            m_data->m_usb.iface,
+            const_cast<uint8_t *>(data),
+            size,
+            1000);
     }
     if (rc < 0) {
         FailAsync(QString("Write error: %1").arg(libusb_error_name(rc)));
@@ -201,38 +249,94 @@ bool Device::SendReport(const uint8_t* data, const std::size_t size) {
     return true;
 }
 
-bool Device::setFrequency(double mhz) {
+bool Device::devSetFrequency(double mhz) {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
     }
 
     // Check that a given value stays in a given range
-    mhz = qBound(87.5, qRound(mhz * 10) / 10.0, 108.0);
+    mhz = qBound(87.5, qRound(mhz * 10) / 10.0, 108.0);    
 
-    m_data->m_frequencyRequested.store(mhz);
-
-    m_data->m_reports.EmplaceBack(HostCommandReport{
-        .RawCommnad = CommandId::TuneFreq, .SeqId = m_data->m_seqId++, .Value = quint16(qRound(mhz * 10))});
+    m_data->m_reports.EmplaceBack(MakeReport(
+        static_cast<uint8_t>(CommandId::TuneFreq), quint16(qRound(mhz * 100))));
 
     return true;
 }
 
 bool Device::seek(int dir) {    
-    auto tFreq = m_data->m_frequencyRequested.load() + 0.1 * (dir > 0 ? 1 : -1);
-    return setFrequency(tFreq);
+    // return devSetFrequency(tFreq);
+    return false;
 }
 
-bool Device::powerUp(){
+bool Device::devPowerUp() {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
-    }    
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::PowerUp), 875));
+    return true;
+}
 
-    m_data->m_reports.EmplaceBack(
-        HostCommandReport{.RawCommnad = CommandId::PowerUp, .SeqId = m_data->m_seqId++, .Value = quint16(875)});
+bool Device::devPowerDown(){
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::PowerDown), 0));
+    return true;
+}
+
+bool Device::devReset() {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::Reset), 0));
+    return true;
+}
+
+bool Device::devSetProperty(quint16 property, quint16 value) {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+
+    m_data->m_reports.EmplaceBack(MakeHostReportFromProperty(HostProperty{property, value}));
 
     return true;
+}
+
+void Device::Flush() {
+    for (auto n = 0; n < m_data->m_reports.Count(); n++) {
+        auto report = m_data->m_reports.CopyFront();
+        SendReport(reinterpret_cast<const uint8_t *>(&*report), sizeof(HostReport));
+    }
+}
+
+auto Device::MakeHostReportFromProperty(HostProperty &&property) -> HostReport {
+    HostReport report;
+    report.Id = HOST_PROPERTY_REPORT_ID;
+
+    auto *p{reinterpret_cast<HostProperyReport *>(&(report.Data))};
+    p->SeqId = m_data->m_seqId++;
+    // p->Command = CommandId::SetProperty;
+    p->Property = std::forward<HostProperty>(property); // Si47xx property
+
+    return report;
+}
+
+
+auto Device::MakeReport(const uint8_t id, const quint16 value) -> HostReport {
+    HostReport report;
+    report.Id = HOST_CMD_REPORT_ID;
+
+    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&(report.Data))};
+    p->SeqId = m_data->m_seqId++;
+    p->Command = static_cast<CommandId>(id);
+    p->Value = value;
+
+    return report;
 }
 
 void Device::ReportHanlerLoop() {
@@ -245,46 +349,104 @@ void Device::ReportHanlerLoop() {
 
     while (m_data->m_running) {
         // Out (to device)
-        if (auto report = m_data->m_reports.TryFront()) {
-            if (!SendReport(reinterpret_cast<const uint8_t *>(&*report), sizeof(HostCommandReport))) {
+        if (auto report = m_data->m_reports.TryFront<HostReport>(); report.has_value()) {
+            if (!SendReport(reinterpret_cast<const uint8_t *>(&*report), sizeof(HostReport))) {
                 // retransmit next iteration; clear the stall so we can make progress
                 if (m_data->m_usb.outEp)
                     libusb_clear_halt(m_data->m_usb.handle, m_data->m_usb.outEp);
 
-                if (++m_data->m_consecutiveSendErrors >= 5) {
-                    m_data->m_running = false;
+                if (++m_data->m_consecutiveSendErrors >= ErrorCount) {
+                    this->close();
                     QMetaObject::invokeMethod(
                         this,
                         [this] {
                             Fail("Command timed out");
                             close();
                         },
-                        Qt::QueuedConnection);
-                    break; // leave the loop now, don't keep running with m_running == false
+                        Qt::QueuedConnection);                    
                 }
             } else {
                 m_data->m_consecutiveSendErrors = 0;
-            }
-        }
 
-        // In (from device)
-        if (int n = 0, rc = libusb_interrupt_transfer(m_data->m_usb.handle, m_data->m_usb.inEp, buf.data(), sizeof(DeviceTelemetryReport), &n, 200);
-            rc == 0 && n > 0) {
+                if (((*report).Id & HOST_REPORT_RETRANSMIT_FLAG) != HOST_REPORT_RETRANSMIT_FLAG) {
+                    (*report).Id |= HOST_REPORT_RETRANSMIT_FLAG;
+                    m_data->m_reports.SwapFront(*report);
+                } else {
+                    m_data->m_consecutiveRetransmits += 1;
 
-            if (auto id = buf.at(0); DEVICE_TELEMETRY_REPORT_ID == id && n==sizeof(DeviceTelemetryReport)){
-                const DeviceTelemetryReport *const telemetry{reinterpret_cast<const DeviceTelemetryReport *>(buf.data())};
-
-                if (m_data->m_reports.AckFront(telemetry->SeqId)) {
-                    if (auto mhz = static_cast<double>(telemetry->Freq / 10.0);
-                        !qFuzzyCompare(mhz, m_data->m_frequencyCurrent)) {
-                        m_data->m_frequencyCurrent.store(mhz);
-                        emit frequencyChanged();
+                    if (m_data->m_consecutiveRetransmits > RetransmitCount) {
+                        this->close();
+                        Fail("Device not responding");
                     }
                 }
             }
-            else{
+        }
+
+        if (!m_data->m_usb.handle)
+            continue;
+
+        // In (from device)
+        if (int n = 0,
+            rc = libusb_interrupt_transfer(
+                m_data->m_usb.handle,
+                m_data->m_usb.inEp,
+                buf.data(),
+                sizeof(HostReport),
+                &n,
+                TransferTimeoutMs.count());
+            rc == 0 && n > 0) {
+            if (auto report = reinterpret_cast<const HostReport *>(buf.data());
+                report && report->Id == DEVICE_TELEMETRY_REPORT_ID) {
+                ///\todo add some code
+                // auto telemetry{reinterpret_cast<const DeviceTelemetryReport *>(buf.data())};
+            } else if (report->Id == HOST_CMD_REPORT_ACK) {
+                if (auto ref = m_data->m_reports.TryFront<HostReport>(); ref.has_value()) {
+                    using Command = Usb::Hid::CommandId;
+
+                    // Sent the report, stored in the queue
+                    auto rp = reinterpret_cast<const HostCommandReport *>(ref.value().Data);
+
+                    // Ack from the device. Reply to the executred report.
+                    auto ack = reinterpret_cast<const HostCommandReportAck *>(report->Data);
+
+                    if (rp->SeqId != ack->SeqId)
+                        continue;
+
+                    // Signal tree
+                    if (auto cmd = rp->Command; cmd == Command::Ping) {
+                        ///\todo
+                    } else if (cmd == Command::PowerUp) {
+                        emit isSwitchedOn(true);
+                    } else if (cmd == Command::PowerDown) {
+                        emit isSwitchedOn(false);
+                    } else if (cmd == Command::TuneFreq) {
+                        ///\todo
+                        emit frequencyChanged(87.5);
+                    } else if (cmd == Command::GetSignalQuality) {
+                        ///\todo
+                    } else if (cmd == Command::SetVolume) {
+                        ///\todo
+                    } else if (cmd == Command::SeekUp) {
+                        ///\todo
+                    } else if (cmd == Command::SeekDown) {
+                        ///\todo
+                    } else if (cmd == Command::Mute) {
+                        ///\todo
+                    } else if (cmd == Command::Reset) {
+                        ///\todo
+                        emit resetDone();
+                    } else {
+                        ///\todo log unknown command
+                    }
+
+                    m_data->m_reports.PopFtont();
+                }
+            } else {
                 ///\todo do nothing. maybe print some error in UI
-                QMetaObject::invokeMethod(this, [this, ba = QByteArray(reinterpret_cast<char*>(buf.data()),n)] { emit reportReceived(ba); }, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(
+                    this,
+                    [this, ba = QByteArray(reinterpret_cast<char *>(buf.data()), n)] { emit reportReceived(ba); },
+                    Qt::QueuedConnection);
             }
 
         } else if (rc != 0 && rc != LIBUSB_ERROR_TIMEOUT && rc != LIBUSB_ERROR_NO_DEVICE) {
