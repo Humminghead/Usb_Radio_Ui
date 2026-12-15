@@ -119,7 +119,7 @@ Window {
             hid.devSetFrequency(mhz);            
         }
         function onStepRequested(dir) {
-            hid.seek(dir);
+            hid.devSeekStation(dir);
         }
         function onPlayToggled() {
             root.playing = !root.playing;
