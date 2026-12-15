@@ -46,7 +46,8 @@ constexpr size_t CommandIdLen = 11;
 struct HostReport {
     HostReport() { std::memset(&Data[0], 0x00, sizeof(Data)); }
     uint8_t Id{0};
-    uint8_t Data[7];
+    uint8_t SeqId{0};
+    uint8_t Data[6];
 };
 
 struct HostProperty{
@@ -54,30 +55,26 @@ struct HostProperty{
     uint16_t Value{0};
 };
 
-struct HostProperyReport {
-    uint8_t SeqId{0};    
+struct HostProperyReport {    
     HostProperty Property;
     uint8_t Reserved[2]{0,0};
 };
 
-struct HostCommandReport {
-    uint8_t SeqId{0};
+struct HostCommandReport {    
     CommandId Command{0};
     uint16_t Value{0};
     uint8_t Reserved[3]{0, 0, 0};
 };
 
-struct DeviceTelemetryReport {
-    uint8_t SeqId{0};
+struct DeviceTelemetryReport {    
     uint16_t Freq{0};
     uint8_t Volume{0};
     uint8_t Mute{0};
-    uint8_t Reserved[1]{0};
+    uint8_t Reserved[2]{0, 0};
 };
 
-struct HostCommandReportAck {
-    uint8_t SeqId{0};    
-    uint8_t Reserved[6]{0, 0, 0, 0, 0};
+struct HostCommandReportAck {    
+    uint8_t Reserved[6]{0, 0, 0, 0, 0, 0};
 };
 #pragma pack(pop)
 

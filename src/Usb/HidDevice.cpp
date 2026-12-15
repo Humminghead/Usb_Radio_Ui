@@ -325,10 +325,9 @@ void Device::Flush() {
 auto Device::MakeHostReportFromProperty(HostProperty &&property) -> HostReport {
     HostReport report;
     report.Id = HOST_PROPERTY_REPORT_ID;
+    report.SeqId = m_data->m_seqId++;
 
     auto *p{reinterpret_cast<HostProperyReport *>(&(report.Data))};
-    p->SeqId = m_data->m_seqId++;
-    // p->Command = CommandId::SetProperty;
     p->Property = std::forward<HostProperty>(property); // Si47xx property
 
     return report;
@@ -338,9 +337,9 @@ auto Device::MakeHostReportFromProperty(HostProperty &&property) -> HostReport {
 auto Device::MakeReport(const uint8_t id, const quint16 value) -> HostReport {
     HostReport report;
     report.Id = HOST_CMD_REPORT_ID;
+    report.SeqId = m_data->m_seqId++;
 
-    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&(report.Data))};
-    p->SeqId = m_data->m_seqId++;
+    HostCommandReport *p{reinterpret_cast<HostCommandReport *>(&(report.Data))};    
     p->Command = static_cast<CommandId>(id);
     p->Value = value;
 
@@ -408,17 +407,18 @@ void Device::ReportHanlerLoop() {
                 ///\todo add some code
                 // auto telemetry{reinterpret_cast<const DeviceTelemetryReport *>(buf.data())};
             } else if (report->Id == HOST_CMD_REPORT_ACK) {
-                if (auto ref = m_data->m_reports.TryFront<HostReport>(); ref.has_value()) {
+                if (auto hrRef = m_data->m_reports.TryFront<HostReport>(); hrRef.has_value()) {
                     using Command = Usb::Hid::CommandId;
 
                     // Sent the report, stored in the queue
-                    auto rp = reinterpret_cast<const HostCommandReport *>(ref.value().Data);
+                    auto rp = reinterpret_cast<const HostCommandReport *>(hrRef.value().Data);
 
                     // Ack from the device. Reply to the executred report.
                     auto ack = reinterpret_cast<const HostCommandReportAck *>(report->Data);
 
-                    if (rp->SeqId != ack->SeqId)
-                        continue;
+                    ///\todo Is needed here?
+                    // if (rp->SeqId != ack->SeqId)
+                        // continue;
 
                     // Signal tree
                     if (auto cmd = rp->Command; cmd == Command::Ping) {
