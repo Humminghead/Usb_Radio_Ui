@@ -315,6 +315,16 @@ bool Device::devSetProperty(quint16 property, quint16 value) {
     return true;
 }
 
+bool Device::devGetSignalQuality() {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::GetSignalQuality), 0));
+    return true;
+}
+
+
 void Device::Flush() {
     for (auto n = 0; n < m_data->m_reports.Count(); n++) {
         auto report = m_data->m_reports.CopyFront();
@@ -432,6 +442,7 @@ void Device::ReportHanlerLoop() {
                         emit frequencyChanged(87.5);
                     } else if (cmd == Command::GetSignalQuality) {
                         ///\todo
+                        emit singnalQuality({});
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
                     } else if (cmd == Command::SeekUp) {

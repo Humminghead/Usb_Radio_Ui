@@ -184,6 +184,7 @@ Window {
             // root.currentFreq = mhz;
             console.log("frequency changed: ", mhz);
             root.currentFreq = root.freqRequested;
+            hid.devGetSignalQuality();
         }
     }
 

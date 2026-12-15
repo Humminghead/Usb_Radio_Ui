@@ -41,6 +41,7 @@ class Device : public QObject {
     Q_INVOKABLE bool devPowerDown();;
     Q_INVOKABLE bool devReset();
     Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
+    Q_INVOKABLE bool devGetSignalQuality();
 
     void Flush();
 
@@ -54,7 +55,7 @@ class Device : public QObject {
     void connectedChanged();
     void lastErrorChanged();
     void reportReceived(const QByteArray &data); // raw 7-byte input report
-    void propertySet(quint16 property);
+    void propertySet(quint16 property);    
 
   private:
     auto MakeReport(const uint8_t id, const quint16 value) -> HostReport;
