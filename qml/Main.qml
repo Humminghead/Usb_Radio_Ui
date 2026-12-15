@@ -32,6 +32,7 @@ Window {
     property bool uiActive: false
     property bool isPowerOn: false
     property real currentFreq: 0.0
+    property real freqRequested: 0.0
 
     Item {
         Timer {
@@ -114,8 +115,8 @@ Window {
     Connections {
         target: loader.item
         function onTuneRequested(mhz) {
-            hid.devSetFrequency(mhz);
-            root.currentFreq = mhz;
+            root.freqRequested = mhz;
+            hid.devSetFrequency(mhz);            
         }
         function onStepRequested(dir) {
             hid.seek(dir);
@@ -182,6 +183,7 @@ Window {
             // TODO: decode the 7-byte input report (Report ID 1) here
             // root.currentFreq = mhz;
             console.log("frequency changed: ", mhz);
+            root.currentFreq = root.freqRequested;
         }
     }
 
