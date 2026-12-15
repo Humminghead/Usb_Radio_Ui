@@ -465,10 +465,24 @@ SkinBase {
         height: 30
         enabled: skin.powerOn
         tint: enabled ? "white" : "gray"
-        MouseArea {
+        Rectangle {
             anchors.fill: parent
-            anchors.margins: -10
-            onClicked: skin.stepRequested(-1)
+            radius: 15
+            color: "transparent"
+            border.width: 1
+            border.color: "#3d3956"
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 100
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -10
+                onPressed: parent.scale = 0.9
+                onReleased: parent.scale = 1.0
+                onClicked: skin.stepRequested(-1)
+            }
         }
     }
     Glyph {
@@ -479,10 +493,24 @@ SkinBase {
         height: 30
         enabled: skin.powerOn
         tint: enabled ? "white" : "gray"
-        MouseArea {
+        Rectangle {
             anchors.fill: parent
-            anchors.margins: -10
-            onClicked: skin.stepRequested(1)
+            radius: 15
+            color: "transparent"
+            border.width: 1
+            border.color: "#3d3956"
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 100
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -10
+                onPressed: parent.scale = 0.9
+                onReleased: parent.scale = 1.0
+                onClicked: skin.stepRequested(1)
+            }
         }
     }
 

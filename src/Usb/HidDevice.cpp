@@ -264,8 +264,16 @@ bool Device::devSetFrequency(double mhz) {
     return true;
 }
 
-bool Device::seek(int dir) {    
-    // return devSetFrequency(tFreq);
+bool Device::devSeekStation(int dir) {
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+
+    m_data->m_reports.EmplaceBack(MakeReport(
+        static_cast<uint8_t>(dir > 0 ? CommandId::SeekUp : CommandId::SeekDown),
+        0));
+
     return false;
 }
 
