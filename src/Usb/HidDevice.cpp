@@ -315,12 +315,21 @@ bool Device::devSetProperty(quint16 property, quint16 value) {
     return true;
 }
 
-bool Device::devGetSignalQuality() {
+bool Device::devUpdateSignalQualityInfo() {
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
     }
     m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::GetSignalQuality), 0));
+    return true;
+}
+
+bool Device::devRequestTelemetry(){
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+    m_data->m_reports.EmplaceBack(MakeTelemetryRequest());
     return true;
 }
 
@@ -353,6 +362,13 @@ auto Device::MakeReport(const uint8_t id, const quint16 value) -> HostReport {
     p->Command = static_cast<CommandId>(id);
     p->Value = value;
 
+    return report;
+}
+
+auto Device::MakeTelemetryRequest() -> HostReport {
+    HostReport report;
+    report.Id = HOST_TELEMETRY_REQUEST_ID;
+    report.SeqId = m_data->m_seqId++;
     return report;
 }
 
@@ -404,31 +420,38 @@ void Device::ReportHanlerLoop() {
 
         // In (from device)
         if (int n = 0,
-            rc = libusb_interrupt_transfer(
-                m_data->m_usb.handle,
-                m_data->m_usb.inEp,
-                buf.data(),
-                sizeof(HostReport),
-                &n,
-                TransferTimeoutMs.count());
+            rc = libusb_interrupt_transfer(m_data->m_usb.handle, //
+                                           m_data->m_usb.inEp,   //
+                                           buf.data(),           //
+                                           sizeof(HostReport),   //
+                                           &n,                   //
+                                           TransferTimeoutMs.count());
             rc == 0 && n > 0) {
             if (auto report = reinterpret_cast<const HostReport *>(buf.data());
-                report && report->Id == DEVICE_TELEMETRY_REPORT_ID) {
-                ///\todo add some code
-                // auto telemetry{reinterpret_cast<const DeviceTelemetryReport *>(buf.data())};
+                report && report->Id == HOST_TELEMETRY_REQUEST_ID) {
+                auto telemetry =
+                    reinterpret_cast<const DeviceTelemetryReport *>(report->Data);                
+
+                emit telemetryUpdated(
+                   (static_cast<double>(telemetry->Freq) / 100.0),
+                    telemetry->Rssi, telemetry->Snr);
+
             } else if (report->Id == HOST_CMD_REPORT_ACK) {
-                if (auto hrRef = m_data->m_reports.TryFront<HostReport>(); hrRef.has_value()) {
+                if (auto hrRef = m_data->m_reports.TryFront<HostReport>();
+                    hrRef.has_value()) {
                     using Command = Usb::Hid::CommandId;
 
                     // Sent the report, stored in the queue
-                    auto rp = reinterpret_cast<const HostCommandReport *>(hrRef.value().Data);
+                    auto rp = reinterpret_cast<const HostCommandReport *>(
+                        hrRef.value().Data);
 
                     // Ack from the device. Reply to the executred report.
-                    auto ack = reinterpret_cast<const HostCommandReportAck *>(report->Data);
+                    //auto ack =
+                    //    reinterpret_cast<const HostCommandReportAck *>(report->Data);
 
                     ///\todo Is needed here?
                     // if (rp->SeqId != ack->SeqId)
-                        // continue;
+                    // continue;
 
                     // Signal tree
                     if (auto cmd = rp->Command; cmd == Command::Ping) {
@@ -438,17 +461,15 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::PowerDown) {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
-                        ///\todo
-                        emit frequencyChanged(87.5);
+                        emit frequencyChanged();
                     } else if (cmd == Command::GetSignalQuality) {
-                        ///\todo
-                        emit singnalQuality({});
+                        emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
                     } else if (cmd == Command::SeekUp) {
-                        ///\todo
+                        emit seekFinished();
                     } else if (cmd == Command::SeekDown) {
-                        ///\todo
+                        emit seekFinished();
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {
@@ -457,19 +478,23 @@ void Device::ReportHanlerLoop() {
                     } else {
                         ///\todo log unknown command
                     }
-
-                    m_data->m_reports.PopFtont();
                 }
             } else {
                 ///\todo do nothing. maybe print some error in UI
                 QMetaObject::invokeMethod(
                     this,
-                    [this, ba = QByteArray(reinterpret_cast<char *>(buf.data()), n)] { emit reportReceived(ba); },
+                    [this, ba = QByteArray(reinterpret_cast<char *>(buf.data()),
+                                           n)] { emit reportReceived(ba); },
                     Qt::QueuedConnection);
             }
 
-        } else if (rc != 0 && rc != LIBUSB_ERROR_TIMEOUT && rc != LIBUSB_ERROR_NO_DEVICE) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(50)); // avoid busy-spin on errors
+            ///\todo if the packers are shuffled
+            // Delete last report
+            m_data->m_reports.PopFtont();
+        } else if (rc != 0 && rc != LIBUSB_ERROR_TIMEOUT &&
+                   rc != LIBUSB_ERROR_NO_DEVICE) {
+            std::this_thread::sleep_for(
+                std::chrono::milliseconds(50)); // avoid busy-spin on errors
         } else if (rc == LIBUSB_ERROR_NO_DEVICE) {
             m_data->m_running = false;
             QMetaObject::invokeMethod(

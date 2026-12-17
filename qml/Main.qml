@@ -31,8 +31,9 @@ Window {
     property bool hidOpen: false
     property bool uiActive: false
     property bool isPowerOn: false
-    property real currentFreq: 0.0
-    property real freqRequested: 0.0
+    property real currentFreq: 0.0    
+    readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
+    property string stationInfo: noStationInfo
 
     Item {
         Timer {
@@ -67,7 +68,7 @@ Window {
             "connected": hid.Connected,
             "playing": root.playing,
             "skinName": skins[skinIndex].name,
-            "stationInfo": hid.getLastError,
+            "stationInfo": root.stationInfo,
             "uiActive": root.uiActive,
             "powerOn": root.isPowerOn
         });
@@ -102,7 +103,7 @@ Window {
     Binding {
         target: loader.item
         property: "stationInfo"
-        value: hid.getLastError
+        value: root.stationInfo
         when: loader.item
     }
     Binding {
@@ -114,12 +115,15 @@ Window {
 
     Connections {
         target: loader.item
-        function onTuneRequested(mhz) {
-            root.freqRequested = mhz;
-            hid.devSetFrequency(mhz);            
+        //Manual tune
+        function onTuneRequested(mhz) {            
+            hid.devSetFrequency(mhz);
+            root.stationInfo = root.noStationInfo
         }
+        //Seek
         function onStepRequested(dir) {
             hid.devSeekStation(dir);
+            root.stationInfo = root.noStationInfo
         }
         function onPlayToggled() {
             root.playing = !root.playing;
@@ -179,12 +183,29 @@ Window {
 
     Connections {
         target: hid
-        function onFrequencyChanged(mhz) {
+        function onSeekFinished() {
+            console.log("seek finished");
+            hid.devUpdateSignalQualityInfo();
+        }
+    }
+
+    Connections {
+        target: hid
+        function onTelemetryUpdated(freq,rssi,snr) {
+            console.log("telemetry updated: freq: ",freq,"rssi: ",rssi, "snr: ",snr);
+            root.currentFreq = freq;
+            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
+        }
+    }
+
+    Connections {
+        target: hid
+        function onFrequencyChanged() {
             // TODO: decode the 7-byte input report (Report ID 1) here
+            console.log("frequency changed");
+            // root.currentFreq = root.freqRequested;
             // root.currentFreq = mhz;
-            console.log("frequency changed: ", mhz);
-            root.currentFreq = root.freqRequested;
-            hid.devGetSignalQuality();
+            hid.devUpdateSignalQualityInfo();
         }
     }
 
@@ -200,6 +221,7 @@ Window {
         target: hid
         function onLastErrorChanged() {
             console.log("Hid last error:", hid.getLastError);
+            root.stationInfo = hid.getLastError;
         }
     }
 
@@ -219,6 +241,14 @@ Window {
 
             if (enabled)
                  hid.devSetFrequency(root.currentFreq);
+        }
+    }
+
+    Connections {
+        target: hid
+        function onSingnalQualityUpdated() {
+            console.log("Signal quality updated!");
+            hid.devRequestTelemetry();
         }
     }
 

@@ -9,7 +9,7 @@ namespace Usb::Hid {
 const uint8_t HOST_PROPERTY_REPORT_ID{4};
 const uint8_t HOST_CMD_REPORT_ACK{3};
 const uint8_t HOST_CMD_REPORT_ID{2};
-const uint8_t DEVICE_TELEMETRY_REPORT_ID{1};
+const uint8_t HOST_TELEMETRY_REQUEST_ID{1};
 const uint8_t HOST_REPORT_RETRANSMIT_FLAG{0x80};
 
 // Equal to enum in the device firmware
@@ -66,10 +66,10 @@ struct HostCommandReport {
     uint8_t Reserved[3]{0, 0, 0};
 };
 
-struct DeviceTelemetryReport {    
+struct DeviceTelemetryReport {
     uint16_t Freq{0};
-    uint8_t Volume{0};
-    uint8_t Mute{0};
+    uint8_t Rssi{0};
+    uint8_t Snr{0};
     uint8_t Reserved[2]{0, 0};
 };
 

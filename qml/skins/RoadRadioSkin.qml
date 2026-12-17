@@ -368,6 +368,7 @@ SkinBase {
                 repeat: false
                 onTriggered: {
                     const curFreq = Math.max(skin.minFreq, Math.min(skin.maxFreq, Math.round((skin.activeFrequency + rulerArea.accumulatedDeltaY) * 10) / 10));
+                    skin.displayFrequency = curFreq;
                     rulerArea.requestTune(curFreq);
                     rulerArea.accumulatedDeltaY = 0;
                 }

@@ -41,16 +41,18 @@ class Device : public QObject {
     Q_INVOKABLE bool devPowerDown();;
     Q_INVOKABLE bool devReset();
     Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
-    Q_INVOKABLE bool devGetSignalQuality();
+    Q_INVOKABLE bool devUpdateSignalQualityInfo();
+    Q_INVOKABLE bool devRequestTelemetry();
 
     void Flush();
 
   signals:
     void isSwitchedOn(bool);
-    void frequencyChanged(double);
-    void singnalQuality(QByteArray); // AN332 p.75
+    void frequencyChanged();
+    void singnalQualityUpdated(); // AN332 p.75
+    void telemetryUpdated(double, quint8, quint8); // AN332 p.75
     void volumeChanged(uint8_t);
-    void seekDone();
+    void seekFinished();
     void resetDone();
     void connectedChanged();
     void lastErrorChanged();
@@ -58,6 +60,7 @@ class Device : public QObject {
     void propertySet(quint16 property);    
 
   private:
+    auto MakeTelemetryRequest() -> HostReport;
     auto MakeReport(const uint8_t id, const quint16 value) -> HostReport;
     auto MakeHostReportFromProperty(HostProperty &&property)  -> HostReport;
     bool SendReport(const uint8_t* data, const std::size_t size);
