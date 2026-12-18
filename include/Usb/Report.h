@@ -73,8 +73,8 @@ struct DeviceTelemetryReport {
     uint8_t Reserved[2]{0, 0};
 };
 
-struct HostCommandReportAck {    
-    uint8_t Reserved[6]{0, 0, 0, 0, 0, 0};
+struct HostCommandReportAck {
+    uint8_t Data[6]{0, 0, 0, 0, 0, 0};
 };
 #pragma pack(pop)
 
