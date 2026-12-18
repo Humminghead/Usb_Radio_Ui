@@ -124,10 +124,12 @@ Window {
     Connections {
         target: loader.item
         //Manual tune
-        function onTuneRequested(mhz) {            
-            root.currentFreq = mhz;
-            root.stationInfo = root.noStationInfo;
-            root.isTuneActive = hid.devSetFrequency(mhz);
+        function onTuneRequested(mhz) {
+            if (!root.isTuneActive) {
+                root.currentFreq = mhz;
+                root.stationInfo = root.noStationInfo;
+                root.isTuneActive = hid.devSetFrequency(mhz);
+            }
         }
         //Seek
         function onStepRequested(dir) {
