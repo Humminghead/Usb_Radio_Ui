@@ -466,10 +466,13 @@ void Device::ReportHanlerLoop() {
                         emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
-                    } else if (cmd == Command::SeekUp) {
+                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
+                        auto telemetry =
+                            reinterpret_cast<const DeviceTelemetryReport *>(report->Data);
                         emit seekFinished();
-                    } else if (cmd == Command::SeekDown) {
-                        emit seekFinished();
+                        emit telemetryUpdated(
+                            (static_cast<double>(telemetry->Freq) / 100.0),
+                            telemetry->Rssi, telemetry->Snr);
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {
