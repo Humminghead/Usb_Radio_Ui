@@ -34,6 +34,8 @@ Window {
     property real currentFreq: 0.0    
     readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
     property string stationInfo: noStationInfo
+    property bool isTuneActive: false
+    property bool seekHappen: false
 
     Item {
         Timer {
@@ -74,6 +76,12 @@ Window {
         });
     }
     onSkinIndexChanged: loadSkin()
+
+    onIsTuneActiveChanged: () => {
+        console.log("onIsTuneActiveChanged: isTuneActive: ", root.isTuneActive);
+        if (!root.isTuneActive)
+            hid.devUpdateSignalQualityInfo();
+    }
 
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
@@ -117,13 +125,14 @@ Window {
         target: loader.item
         //Manual tune
         function onTuneRequested(mhz) {            
-            hid.devSetFrequency(mhz);
-            root.stationInfo = root.noStationInfo
+            root.currentFreq = mhz;
+            root.stationInfo = root.noStationInfo;
+            root.isTuneActive = hid.devSetFrequency(mhz);
         }
         //Seek
         function onStepRequested(dir) {
-            hid.devSeekStation(dir);
-            root.stationInfo = root.noStationInfo
+            root.stationInfo = root.noStationInfo;
+            root.isTuneActive = hid.devSeekStation(dir);            
         }
         function onPlayToggled() {
             root.playing = !root.playing;
@@ -131,10 +140,11 @@ Window {
         function onPowerUpToggled() {
             if (!root.isPowerOn) {
                 hid.devReset();
-                hid.devPowerUp();                
+                hid.devPowerUp();
             } else {
                 hid.devPowerDown();
             }
+            root.stationInfo = root.noStationInfo;
         }
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
         }
@@ -183,29 +193,30 @@ Window {
 
     Connections {
         target: hid
-        function onSeekFinished() {
-            console.log("seek finished");
-            hid.devUpdateSignalQualityInfo();
-        }
-    }
-
-    Connections {
-        target: hid
-        function onTelemetryUpdated(freq,rssi,snr) {
-            console.log("telemetry updated: freq: ",freq,"rssi: ",rssi, "snr: ",snr);
-            root.currentFreq = freq;
-            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
+        function onSeekFinished() {            
+            root.isTuneActive = false;            
+            root.seekHappen = true;
         }
     }
 
     Connections {
         target: hid
         function onFrequencyChanged() {
-            // TODO: decode the 7-byte input report (Report ID 1) here
-            console.log("frequency changed");
-            // root.currentFreq = root.freqRequested;
-            // root.currentFreq = mhz;
-            hid.devUpdateSignalQualityInfo();
+            // TODO: decode the 7-byte input report (Report ID 1) here                  
+            root.isTuneActive = false;
+        }
+    }
+
+    Connections {
+        target: hid
+        function onTelemetryUpdated(freq, rssi, snr) {            
+            if (root.seekHappen || root.currentFreq === freq) {
+                root.currentFreq = freq;
+                root.seekHappen = false;
+            } else {           
+                root.stationInfo = root.noStationInfo;
+            }
+            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
     }
 
@@ -213,14 +224,12 @@ Window {
         target: hid
         function onReportReceived(data) {
             // TODO: decode the 7-byte input report (Report ID 1) here
-            console.log("RX:", Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, "0")).join(" "));
         }
     }
 
     Connections {
         target: hid
         function onLastErrorChanged() {
-            console.log("Hid last error:", hid.getLastError);
             root.stationInfo = hid.getLastError;
         }
     }
@@ -240,14 +249,13 @@ Window {
             console.log("Device powered", root.isPowerOn ? "on" : "off");
 
             if (enabled)
-                 hid.devSetFrequency(root.currentFreq);
+                root.isTuneActive = hid.devSetFrequency(root.currentFreq);
         }
     }
 
     Connections {
         target: hid
         function onSingnalQualityUpdated() {
-            console.log("Signal quality updated!");
             hid.devRequestTelemetry();
         }
     }

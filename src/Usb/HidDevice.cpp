@@ -274,7 +274,7 @@ bool Device::devSeekStation(int dir) {
         static_cast<uint8_t>(dir > 0 ? CommandId::SeekUp : CommandId::SeekDown),
         0));
 
-    return false;
+    return true;
 }
 
 bool Device::devPowerUp() {

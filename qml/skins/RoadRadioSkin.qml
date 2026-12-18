@@ -217,8 +217,7 @@ SkinBase {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            onClicked: {
-                skin.stationInfo = "";
+            onClicked: {                
                 skin.powerUpToggled();
             }
         }
