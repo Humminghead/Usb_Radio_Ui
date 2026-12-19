@@ -379,7 +379,7 @@ SkinBase {
             }
             onPositionChanged: m => {
                 const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
-                skin.activeFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
+                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
             }
             onReleased: {
                 skin.dragging = false;
