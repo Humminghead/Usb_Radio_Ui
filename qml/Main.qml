@@ -149,7 +149,7 @@ Window {
                 hid.devPowerDown();
             }
             root.stationInfo = root.noStationInfo;
-            root.isTuneActive = false;            
+            root.isTuneActive = false;
         }
 
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
@@ -200,7 +200,7 @@ Window {
 
     Connections {
         target: hid
-        function onSeekCanceled() {                                    
+        function onSeekCanceled() {
         }
     }
 
@@ -214,14 +214,14 @@ Window {
     Connections {
         target: hid
         function onFrequencyChanged() {
-            // TODO: decode the 7-byte input report (Report ID 1) here                  
+            // TODO: decode the 7-byte input report (Report ID 1) here
             root.isTuneActive = false;
         }
     }
 
     Connections {
         target: hid
-        function onTelemetryUpdated(freq, rssi, snr) {            
+        function onTelemetryUpdated(freq, rssi, snr) {
             console.log("onTelemetryUpdated: ", freq, "root.isTuneActive: ", root.isTuneActive, "root.currentFreq === freq: ", root.currentFreq === freq);
             root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
@@ -254,9 +254,9 @@ Window {
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
 
-            if (enabled){
+            if (enabled) {
                 hid.devRequestTelemetry();
-                root.isTuneActive = hid.devSetFrequency(root.currentFreq);                
+                root.isTuneActive = hid.devSetFrequency(root.currentFreq);
             }
         }
     }
