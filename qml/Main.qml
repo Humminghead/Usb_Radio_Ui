@@ -31,11 +31,10 @@ Window {
     property bool hidOpen: false
     property bool uiActive: false
     property bool isPowerOn: false
-    property real currentFreq: 0.0    
+    property real currentFreq: 87.5 //\todo move in global QSettings
     readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
     property string stationInfo: noStationInfo
     property bool isTuneActive: false
-    property bool seekHappen: false
 
     Item {
         Timer {
@@ -78,7 +77,6 @@ Window {
     onSkinIndexChanged: loadSkin()
 
     onIsTuneActiveChanged: () => {
-        console.log("onIsTuneActiveChanged: isTuneActive: ", root.isTuneActive);
         if (!root.isTuneActive)
             hid.devUpdateSignalQualityInfo();
     }
@@ -126,19 +124,23 @@ Window {
         //Manual tune
         function onTuneRequested(mhz) {
             if (!root.isTuneActive) {
-                root.currentFreq = mhz;
                 root.stationInfo = root.noStationInfo;
                 root.isTuneActive = hid.devSetFrequency(mhz);
             }
         }
+
         //Seek
         function onStepRequested(dir) {
             root.stationInfo = root.noStationInfo;
-            root.isTuneActive = hid.devSeekStation(dir);            
+            hid.devSeekStation(dir);
         }
+
+        //Play button
         function onPlayToggled() {
             root.playing = !root.playing;
         }   // TODO: send mute/play command if your firmware has one
+
+        //Power up button
         function onPowerUpToggled() {
             if (!root.isPowerOn) {
                 hid.devReset();
@@ -147,9 +149,12 @@ Window {
                 hid.devPowerDown();
             }
             root.stationInfo = root.noStationInfo;
+            root.isTuneActive = false;            
         }
+
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
         }
+
         function onSettingsRequested() {
             root.settingsOpen = true;
         }
@@ -195,9 +200,14 @@ Window {
 
     Connections {
         target: hid
-        function onSeekFinished() {            
-            root.isTuneActive = false;            
-            root.seekHappen = true;
+        function onSeekCanceled() {                                    
+        }
+    }
+
+    Connections {
+        target: hid
+        function onSeekFinished(mhz) {
+            root.currentFreq = mhz;
         }
     }
 
@@ -212,12 +222,7 @@ Window {
     Connections {
         target: hid
         function onTelemetryUpdated(freq, rssi, snr) {            
-            if (root.seekHappen || root.currentFreq === freq) {
-                root.currentFreq = freq;
-                root.seekHappen = false;
-            } else {           
-                root.stationInfo = root.noStationInfo;
-            }
+            console.log("onTelemetryUpdated: ", freq, "root.isTuneActive: ", root.isTuneActive, "root.currentFreq === freq: ", root.currentFreq === freq);
             root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
     }
@@ -248,10 +253,11 @@ Window {
         target: hid
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
-            console.log("Device powered", root.isPowerOn ? "on" : "off");
 
-            if (enabled)
-                root.isTuneActive = hid.devSetFrequency(root.currentFreq);
+            if (enabled){
+                hid.devRequestTelemetry();
+                root.isTuneActive = hid.devSetFrequency(root.currentFreq);                
+            }
         }
     }
 

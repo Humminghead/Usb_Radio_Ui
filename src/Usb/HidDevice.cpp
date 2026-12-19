@@ -55,11 +55,7 @@ template <class T> class ReportStorage {
         if (m_Queue.empty())
             return std::nullopt;
 
-        T tmp;
-        std::swap(tmp, m_Queue.front());
-        m_Queue.pop_front();
-
-        return std::move(tmp);
+        return m_Queue.front();
     }
 
     [[nodiscard]] auto PopFtont() {
@@ -89,8 +85,7 @@ struct Device::DataImpl {
     QString m_error;
     uint8_t m_seqId{1};
     ReportStorage<HostReport> m_reports{};
-    std::size_t m_consecutiveSendErrors{0};
-    std::size_t m_consecutiveRetransmits{0};
+    std::size_t m_consecutiveSendErrors{0};    
 };
 
 Device::Device(int vid, int pid, QObject *parent)
@@ -190,8 +185,7 @@ bool Device::open() {
         emit lastErrorChanged();
     }
 
-    m_data->m_consecutiveSendErrors = 0;
-    m_data->m_consecutiveRetransmits = 0;
+    m_data->m_consecutiveSendErrors = 0;    
     m_data->m_running = true;
 
     if (m_data->m_reader.get_id() == std::thread::id{})
@@ -204,8 +198,7 @@ bool Device::open() {
 void Device::close() {
     m_data->m_reports.Clear();
     m_data->m_seqId = 1;
-    m_data->m_consecutiveSendErrors = 0;
-    m_data->m_consecutiveRetransmits = 0;
+    m_data->m_consecutiveSendErrors = 0;    
 
     if (m_data->m_usb.handle) {
         libusb_release_interface(m_data->m_usb.handle, m_data->m_usb.iface);
@@ -333,6 +326,18 @@ bool Device::devRequestTelemetry(){
     return true;
 }
 
+bool Device::devSeekCancel()
+{
+    if (!m_data->m_usb.handle) {
+        FailAsync("Not connected");
+        return false;
+    }
+
+    m_data->m_reports.EmplaceBack(MakeReport(static_cast<uint8_t>(CommandId::GetSignalQuality), 0));
+
+    return true;
+}
+
 
 void Device::Flush() {
     for (auto n = 0; n < m_data->m_reports.Count(); n++) {
@@ -382,7 +387,7 @@ void Device::ReportHanlerLoop() {
 
     while (m_data->m_running) {
         // Out (to device)
-        if (auto report = m_data->m_reports.TryFront<HostReport>(); report.has_value()) {
+        if (auto report = m_data->m_reports.CopyFront(); report != std::nullopt) {
             if (!SendReport(reinterpret_cast<const uint8_t *>(&*report), sizeof(HostReport))) {
                 // retransmit next iteration; clear the stall so we can make progress
                 if (m_data->m_usb.outEp)
@@ -397,21 +402,9 @@ void Device::ReportHanlerLoop() {
                             close();
                         },
                         Qt::QueuedConnection);                    
-                }
+                }                
             } else {
-                m_data->m_consecutiveSendErrors = 0;
-
-                if (((*report).Id & HOST_REPORT_RETRANSMIT_FLAG) != HOST_REPORT_RETRANSMIT_FLAG) {
-                    (*report).Id |= HOST_REPORT_RETRANSMIT_FLAG;
-                    m_data->m_reports.SwapFront(*report);
-                } else {
-                    m_data->m_consecutiveRetransmits += 1;
-
-                    if (m_data->m_consecutiveRetransmits > RetransmitCount) {
-                        this->close();
-                        Fail("Device not responding");
-                    }
-                }
+                m_data->m_consecutiveSendErrors = 0;                
             }
         }
 
@@ -427,8 +420,10 @@ void Device::ReportHanlerLoop() {
                                            &n,                   //
                                            TransferTimeoutMs.count());
             rc == 0 && n > 0) {
-            if (auto report = reinterpret_cast<const HostReport *>(buf.data());
-                report && report->Id == HOST_TELEMETRY_REQUEST_ID) {
+
+            auto report = reinterpret_cast<const HostReport *>(buf.data());
+
+            if (report && report->Id == HOST_TELEMETRY_REQUEST_ID) {
                 auto telemetry =
                     reinterpret_cast<const DeviceTelemetryReport *>(report->Data);                
 
@@ -436,22 +431,21 @@ void Device::ReportHanlerLoop() {
                    (static_cast<double>(telemetry->Freq) / 100.0),
                     telemetry->Rssi, telemetry->Snr);
 
-            } else if (report->Id == HOST_CMD_REPORT_ACK) {
-                if (auto hrRef = m_data->m_reports.TryFront<HostReport>();
-                    hrRef.has_value()) {
+                m_data->m_reports.PopFtont();
+
+            } else if (report->Id == HOST_CMD_REPORT_ACK) {               
                     using Command = Usb::Hid::CommandId;
 
-                    // Sent the report, stored in the queue
-                    auto rp = reinterpret_cast<const HostCommandReport *>(
-                        hrRef.value().Data);
 
-                    // Ack from the device. Reply to the executred report.
-                    //auto ack =
-                    //    reinterpret_cast<const HostCommandReportAck *>(report->Data);
+                    auto fr = m_data->m_reports.CopyFront();
 
-                    ///\todo Is needed here?
-                    // if (rp->SeqId != ack->SeqId)
-                    // continue;
+                    if(!fr.has_value())
+                        continue;
+
+                    if (fr->SeqId != report->SeqId)
+                        continue;
+
+                    auto rp = reinterpret_cast<const HostCommandReport *>(fr->Data);
 
                     // Signal tree
                     if (auto cmd = rp->Command; cmd == Command::Ping) {
@@ -469,19 +463,21 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
                         auto telemetry =
                             reinterpret_cast<const DeviceTelemetryReport *>(report->Data);
-                        emit seekFinished();
+                        emit seekFinished(telemetry->Freq / 100.0);
                         emit telemetryUpdated(
                             (static_cast<double>(telemetry->Freq) / 100.0),
                             telemetry->Rssi, telemetry->Snr);
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {
-                        ///\todo
                         emit resetDone();
+                    } else if (cmd == Command::SeekCancel) {
+                        emit seekCanceled();
                     } else {
                         ///\todo log unknown command
                     }
-                }
+
+                    m_data->m_reports.PopFtont();
             } else {
                 ///\todo do nothing. maybe print some error in UI
                 QMetaObject::invokeMethod(
@@ -490,10 +486,6 @@ void Device::ReportHanlerLoop() {
                                            n)] { emit reportReceived(ba); },
                     Qt::QueuedConnection);
             }
-
-            ///\todo if the packers are shuffled
-            // Delete last report
-            m_data->m_reports.PopFtont();
         } else if (rc != 0 && rc != LIBUSB_ERROR_TIMEOUT &&
                    rc != LIBUSB_ERROR_NO_DEVICE) {
             std::this_thread::sleep_for(

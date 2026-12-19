@@ -24,6 +24,7 @@ enum class CommandId : uint8_t {
     SeekDown = 0x07,
     Mute = 0x08,
     Reset = 0x09,
+    SeekCancel = 0x0A,
     Unknown = 0xFF,
 };
 constexpr size_t CommandIdLen = 11;
@@ -31,15 +32,15 @@ constexpr size_t CommandIdLen = 11;
 #pragma pack(push, 1)
 //clang-format off
 /*
-|31|30|29|28|27|26|25|24|23|22|21|19|18|17|16|15|14|13|12|11|10|9|8|7|6|5|4|3|2|1|0|
-|* |---------------------------RESERVED----------------------------|-------ID------|
-|------------------------------BYTE 0----------------------------------------------|
-|------------------------------BYTE 1----------------------------------------------|
-|------------------------------BYTE 2----------------------------------------------|
-|------------------------------BYTE 3----------------------------------------------|
-|------------------------------BYTE 4----------------------------------------------|
-|------------------------------BYTE 5----------------------------------------------|
-|------------------------------BYTE 6----------------------------------------------|
+|8|7|6|5|4|3|2|1|0|
+|*|-------ID------|
+|-----SEQ_N-------|
+|-----DATA 0------|
+|-----DATA 1------|
+|-----DATA 2------|
+|-----DATA 3------|
+|-----DATA 4------|
+|-----DATA 5------|
 (*) - retransmit flag
 */
 //clang-format on
@@ -48,6 +49,18 @@ struct HostReport {
     uint8_t Id{0};
     uint8_t SeqId{0};
     uint8_t Data[6];
+
+    bool hasRetransmitFlag() const{
+        return (Id & HOST_REPORT_RETRANSMIT_FLAG) == HOST_REPORT_RETRANSMIT_FLAG;
+    }
+
+    void SetRetransmitFlag(){
+        Id ^= HOST_REPORT_RETRANSMIT_FLAG;
+    }
+
+    void UnsetRetransmitFlag(){
+        Id = (Id ^ HOST_REPORT_RETRANSMIT_FLAG) & 0xFF;
+    }
 };
 
 struct HostProperty{
