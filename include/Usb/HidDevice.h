@@ -52,7 +52,7 @@ class Device : public QObject {
     void singnalQualityUpdated(); // AN332 p.75
     void telemetryUpdated(double, quint8, quint8); // AN332 p.75
     void volumeChanged(uint8_t);
-    void seekFinished();
+    void seekFinished(double);
     void resetDone();
     void connectedChanged();
     void lastErrorChanged();

@@ -463,7 +463,7 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
                         auto telemetry =
                             reinterpret_cast<const DeviceTelemetryReport *>(report->Data);
-                        emit seekFinished();
+                        emit seekFinished(telemetry->Freq / 100.0);
                         emit telemetryUpdated(
                             (static_cast<double>(telemetry->Freq) / 100.0),
                             telemetry->Rssi, telemetry->Snr);
