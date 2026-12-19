@@ -62,7 +62,7 @@ SkinBase {
     readonly property real presetPos: presetPosition(displayFrequency) // visual position
 
     // ---- skin-local animation state (see SkinBase) ----
-    property real displayFrequency: skin.activeFrequency === 0.0 ? minFreq : skin.activeFrequency
+    property real displayFrequency
     property bool dragging: false
     property bool favorite: false
 
@@ -73,6 +73,7 @@ SkinBase {
             easing.type: Easing.OutCubic
         }
     }
+
     onActiveFrequencyChanged: {
         if (!skin.dragging) {
             skin.displayFrequency = skin.activeFrequency;
@@ -355,10 +356,8 @@ SkinBase {
             property real wheelStep: 0.1
             property real accumulatedDeltaY: 0
 
-            function requestTune(mhz) {
-                if (Math.abs(mhz - skin.activeFrequency) > 0.01) {
-                    skin.tuneRequested(mhz);
-                }
+            function requestTune(mhz) {                
+                    skin.tuneRequested(mhz);                
             }
 
             Timer {
@@ -367,7 +366,7 @@ SkinBase {
                 repeat: false
                 onTriggered: {
                     const curFreq = Math.max(skin.minFreq, Math.min(skin.maxFreq, Math.round((skin.activeFrequency + rulerArea.accumulatedDeltaY) * 10) / 10));
-                    skin.displayFrequency = curFreq;
+                    skin.activeFrequency = curFreq;
                     rulerArea.requestTune(curFreq);
                     rulerArea.accumulatedDeltaY = 0;
                 }
@@ -380,7 +379,7 @@ SkinBase {
             }
             onPositionChanged: m => {
                 const curFreq = Math.round((startF - (m.x - startX) / ruler.pxPerMHz) * 10) / 10;
-                skin.displayFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
+                skin.activeFrequency = Math.max(skin.minFreq, Math.min(skin.maxFreq, curFreq));
             }
             onReleased: {
                 skin.dragging = false;
@@ -388,7 +387,7 @@ SkinBase {
             }
             onCanceled: {
                 skin.dragging = false;
-                skin.displayFrequency = skin.activeFrequency;
+                skin.activeFrequency = skin.activeFrequency;
             }
             onWheel: wheel => {
                 startF = skin.displayFrequency;

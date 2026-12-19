@@ -7,7 +7,7 @@ import QtQuick
 // `frequency`. The shell never reads or writes it.
 Item {
     // state (set by app)
-    property real   activeFrequency: minFreq
+    property real   activeFrequency
     property bool   connected: false
     property bool   playing: false
     property bool   uiActive: false
