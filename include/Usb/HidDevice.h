@@ -19,7 +19,6 @@ class Device : public QObject {
     // Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
     Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
 
-    const size_t RetransmitCount = 3;
     const size_t ErrorCount = 5;
     const std::chrono::milliseconds TransferTimeoutMs{600}; // waiting up to TransferTimeoutMs for a HostReport packet
 
@@ -38,11 +37,12 @@ class Device : public QObject {
     Q_INVOKABLE bool devSetFrequency(double mhz); // 87.5 .. 108.0
     Q_INVOKABLE bool devSeekStation(int direction); // +1 Up / -1 Down
     Q_INVOKABLE bool devPowerUp();
-    Q_INVOKABLE bool devPowerDown();;
+    Q_INVOKABLE bool devPowerDown();
     Q_INVOKABLE bool devReset();
     Q_INVOKABLE bool devSetProperty(quint16 property, quint16 value);
     Q_INVOKABLE bool devUpdateSignalQualityInfo();
     Q_INVOKABLE bool devRequestTelemetry();
+    Q_INVOKABLE bool devSeekCancel();
 
     void Flush();
 
@@ -57,7 +57,8 @@ class Device : public QObject {
     void connectedChanged();
     void lastErrorChanged();
     void reportReceived(const QByteArray &data); // raw 7-byte input report
-    void propertySet(quint16 property);    
+    void propertySet(quint16 property);
+    void seekCanceled();
 
   private:
     auto MakeTelemetryRequest() -> HostReport;
