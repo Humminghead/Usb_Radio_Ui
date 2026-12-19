@@ -218,7 +218,7 @@ SkinBase {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            onClicked: {                
+            onClicked: {
                 skin.powerUpToggled();
             }
         }
@@ -356,8 +356,8 @@ SkinBase {
             property real wheelStep: 0.1
             property real accumulatedDeltaY: 0
 
-            function requestTune(mhz) {                
-                    skin.tuneRequested(mhz);                
+            function requestTune(mhz) {
+                skin.tuneRequested(mhz);
             }
 
             Timer {
@@ -399,7 +399,7 @@ SkinBase {
                 }
 
                 if (wheel.angleDelta.x < 0 || wheel.angleDelta.y < 0 || wheel.inverted) {
-                    wheelStep = wheelStep * (-1);                    
+                    wheelStep = wheelStep * (-1);
                 }
 
                 accumulatedDeltaY += wheelStep;
