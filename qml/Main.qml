@@ -34,7 +34,7 @@ Window {
     property real currentFreq: 87.5 //\todo move in global QSettings
     readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
     property string stationInfo: noStationInfo
-    property bool isTuneActive: false
+
 
     Item {
         Timer {
@@ -74,12 +74,7 @@ Window {
             "powerOn": root.isPowerOn
         });
     }
-    onSkinIndexChanged: loadSkin()
-
-    onIsTuneActiveChanged: () => {
-        if (!root.isTuneActive)
-            hid.devUpdateSignalQualityInfo();
-    }
+    onSkinIndexChanged: loadSkin()    
 
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
@@ -122,11 +117,9 @@ Window {
     Connections {
         target: loader.item
         //Manual tune
-        function onTuneRequested(mhz) {
-            if (!root.isTuneActive) {
+        function onTuneRequested(mhz) {            
                 root.stationInfo = root.noStationInfo;
-                root.isTuneActive = hid.devSetFrequency(mhz);
-            }
+                hid.devSetFrequency(mhz);
         }
 
         //Seek
@@ -148,8 +141,7 @@ Window {
             } else {
                 hid.devPowerDown();
             }
-            root.stationInfo = root.noStationInfo;
-            root.isTuneActive = false;
+            root.stationInfo = root.noStationInfo;            
         }
 
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
@@ -214,16 +206,16 @@ Window {
     Connections {
         target: hid
         function onFrequencyChanged() {
-            // TODO: decode the 7-byte input report (Report ID 1) here
-            root.isTuneActive = false;
+            //\todo same a seek
+            hid.devUpdateSignalQualityInfo();
         }
     }
 
     Connections {
         target: hid
         function onTelemetryUpdated(freq, rssi, snr) {
-            console.log("onTelemetryUpdated: ", freq, "root.isTuneActive: ", root.isTuneActive, "root.currentFreq === freq: ", root.currentFreq === freq);
-            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
+            console.log("onTelemetryUpdated: ", freq, "root.currentFreq === freq: ", root.currentFreq === freq);
+            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();            
         }
     }
 
@@ -254,9 +246,9 @@ Window {
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
 
-            if (enabled) {
+            if (enabled) {                
+                hid.devSetFrequency(root.currentFreq);
                 hid.devRequestTelemetry();
-                root.isTuneActive = hid.devSetFrequency(root.currentFreq);
             }
         }
     }
