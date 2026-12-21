@@ -387,7 +387,7 @@ SkinBase {
             }
             onCanceled: {
                 skin.dragging = false;
-                skin.activeFrequency = skin.activeFrequency;
+                skin.displayFrequency = skin.activeFrequency;
             }
             onWheel: wheel => {
                 startF = skin.displayFrequency;
