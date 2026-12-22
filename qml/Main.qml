@@ -248,6 +248,8 @@ Window {
 
             if (enabled) {                
                 hid.devSetFrequency(root.currentFreq);
+                //todo represet command and values as the enum values
+                hid.devSetProperty(0x0104,0xBB80);
                 hid.devRequestTelemetry();
             }
         }
