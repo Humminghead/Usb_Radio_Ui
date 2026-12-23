@@ -7,6 +7,7 @@ SkinBase {
 
     // ---- palette ----
     readonly property color bg: "#282439"
+    readonly property color bg_tint: "#7e7b88"
     readonly property color accent: "#6a4cff"
     readonly property color gray: "#d1d1d1"
     readonly property color marker: "#f0384f"
@@ -432,17 +433,17 @@ SkinBase {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
         Rectangle {
-            visible: skin.powerOn
+            visible: true
             width: liveText.width + 14
             height: 17
             radius: 5
-            color: skin.accent
+            color: skin.isStereo ? skin.accent : skin.bg_tint
             anchors.verticalCenter: parent.verticalCenter
             Text {
                 id: liveText
                 anchors.centerIn: parent
-                text: "LIVE"
-                color: "white"
+                text: "STEREO"
+                color: skin.isStereo ? "white" : skin.gray
                 font.pixelSize: 9
                 font.bold: true
             }
