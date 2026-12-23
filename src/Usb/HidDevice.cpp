@@ -440,7 +440,6 @@ void Device::ReportHanlerLoop() {
                 auto [valid, pilot, freq, rssi, snr] = ExtractTelemetry(report);
                 emit telemetryUpdated(valid, pilot, freq, rssi, snr);
                 m_data->m_reports.PopFtont();
-
             } else if (report->Id == HOST_CMD_REPORT_ACK) {               
                     using Command = Usb::Hid::CommandId;
 
@@ -475,8 +474,7 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
                         auto [valid, pilot, mhz, rss, snr] =
                             ExtractTelemetry(report);
-                        emit seekFinished(mhz);
-                        emit telemetryUpdated(valid, pilot, mhz, rss, snr);
+                        emit seekFinished(mhz);                        
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {

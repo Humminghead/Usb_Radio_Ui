@@ -45,7 +45,7 @@ Window {
             repeat: true
             onTriggered: {
                 if (!root.isTuneActive) {
-                    if (hid.devUpdateSignalQualityInfo() && hid.devRequestTelemetry())
+                    if (hid.devUpdateSignalQualityInfo())
                         timerTelemetry.running = true;
                 }
             }
