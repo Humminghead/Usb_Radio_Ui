@@ -43,8 +43,10 @@ Window {
             running: root.isPowerOn
             repeat: true
             onTriggered: {
-                if (!root.isTuneActive)
-                    timerTelemetry.running = hid.devRequestTelemetry();
+                if (!root.isTuneActive) {
+                    if (hid.devUpdateSignalQualityInfo() && hid.devRequestTelemetry())
+                        timerTelemetry.running = true;
+                }
             }
         }
 
@@ -221,8 +223,8 @@ Window {
 
     Connections {
         target: hid
-        function onFrequencyChanged() {
-            // TODO: decode the 7-byte input report (Report ID 1) here
+        function onFrequencyChanged(mhz) {
+            root.currentFreq = mhz;
             root.isTuneActive = false;
             timerTelemetry.running = true;
         }

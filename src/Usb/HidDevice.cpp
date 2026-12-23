@@ -11,6 +11,12 @@
 #include <optional>
 #include <thread>
 #include <vector>
+#include <bit>
+
+static std::tuple<double,uint8_t,uint8_t> ExtractTelemetry(const Usb::Hid::HostReport* report){
+    auto telemertry = std::bit_cast<Usb::Hid::DeviceTelemetryReport>(report->Data);
+    return {static_cast<double>(telemertry.Freq)/100.00,telemertry.Rssi, telemertry.Snr};
+}
 
 namespace Usb::Hid {
 
@@ -455,18 +461,18 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::PowerDown) {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
-                        emit frequencyChanged();
+                        auto [mhz, rss, snr] = ExtractTelemetry(report);
+                        (void)rss;
+                        (void)snr;
+                        emit frequencyChanged(mhz);
                     } else if (cmd == Command::GetSignalQuality) {
                         emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
-                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
-                        auto telemetry =
-                            reinterpret_cast<const DeviceTelemetryReport *>(report->Data);
-                        emit seekFinished(telemetry->Freq / 100.0);
-                        emit telemetryUpdated(
-                            (static_cast<double>(telemetry->Freq) / 100.0),
-                            telemetry->Rssi, telemetry->Snr);
+                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {                        
+                        auto [mhz, rss, snr] = ExtractTelemetry(report);
+                        emit seekFinished(mhz);
+                        emit telemetryUpdated(mhz, rss, snr);
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {
