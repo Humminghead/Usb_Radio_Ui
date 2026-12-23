@@ -86,7 +86,7 @@ Window {
             "stationInfo": root.stationInfo,
             "uiActive": root.uiActive,
             "powerOn": root.isPowerOn,
-            "isStereo": root.hasPilotFlag,
+            "isStereo": root.hasPilotFlag
         });
     }
     onSkinIndexChanged: loadSkin()
@@ -165,6 +165,8 @@ Window {
                 hid.devPowerUp();
             } else {
                 hid.devPowerDown();
+                timerTelemetry.running = false;
+                root.hasPilotFlag = false;
             }
             root.stationInfo = root.noStationInfo;
             root.isTuneActive = false;
@@ -243,7 +245,11 @@ Window {
         function onTelemetryUpdated(valid, pilot, freq, rssi, snr) {
             console.log("onTelemetryUpdated: ", "valid: ", valid, "pilot: ", pilot, freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
             root.hasPilotFlag = pilot;
-            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
+            if (rssi > 0) {
+                root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
+            } else {
+                root.stationInfo = root.noStationInfo;
+            }
         }
     }
 
