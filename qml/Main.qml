@@ -232,8 +232,8 @@ Window {
 
     Connections {
         target: hid
-        function onTelemetryUpdated(freq, rssi, snr) {
-            console.log("onTelemetryUpdated: ", freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
+        function onTelemetryUpdated(valid, pilot, freq, rssi, snr) {
+            console.log("onTelemetryUpdated: ", "valid: ", valid, "pilot: ", pilot, freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
             root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
     }
@@ -269,7 +269,6 @@ Window {
                 if (hid.devSetFrequency(root.currentFreq)) {
                     root.isTuneActive = true;
                     //todo represet command and values as the enum values
-                    console.log("hid.devSetProperty");
                     hid.devSetProperty(0x0104, 0xBB80);
                 }
             }
