@@ -35,6 +35,7 @@ Window {
     readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
     property string stationInfo: noStationInfo
     property bool isTuneActive: false
+    property bool hasPilotFlag: false
 
     Item {
         Timer {
@@ -84,7 +85,8 @@ Window {
             "skinName": skins[skinIndex].name,
             "stationInfo": root.stationInfo,
             "uiActive": root.uiActive,
-            "powerOn": root.isPowerOn
+            "powerOn": root.isPowerOn,
+            "isStereo": root.hasPilotFlag,
         });
     }
     onSkinIndexChanged: loadSkin()
@@ -126,6 +128,12 @@ Window {
         target: loader.item
         property: "powerOn"
         value: root.isPowerOn
+        when: loader.item
+    }
+    Binding {
+        target: loader.item
+        property: "isStereo"
+        value: root.hasPilotFlag
         when: loader.item
     }
 
@@ -234,6 +242,7 @@ Window {
         target: hid
         function onTelemetryUpdated(valid, pilot, freq, rssi, snr) {
             console.log("onTelemetryUpdated: ", "valid: ", valid, "pilot: ", pilot, freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
+            root.hasPilotFlag = pilot;
             root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
     }

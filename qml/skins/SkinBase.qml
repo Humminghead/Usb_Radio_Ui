@@ -15,6 +15,7 @@ Item {
     property string stationName: "Station - " + activeFrequency.toFixed(1) + " FM"
     property string stationInfo: ""
     property bool   powerOn: false
+    property bool   isStereo: false
 
     // requests (handled by app)
     signal tuneRequested(real mhz)
