@@ -13,9 +13,16 @@
 #include <vector>
 #include <bit>
 
-static std::tuple<double,uint8_t,uint8_t> ExtractTelemetry(const Usb::Hid::HostReport* report){
-    auto telemertry = std::bit_cast<Usb::Hid::DeviceTelemetryReport>(report->Data);
-    return {static_cast<double>(telemertry.Freq)/100.00,telemertry.Rssi, telemertry.Snr};
+// valid, pilot, freq, rssi, snr
+static std::tuple<bool, bool, double, uint8_t, uint8_t>
+ExtractTelemetry(const Usb::Hid::HostReport *report) {
+    auto telemertry =
+        std::bit_cast<Usb::Hid::DeviceTelemetryReport>(report->Data);
+    return {telemertry.IsValid(),                          //
+            telemertry.IsPilot(),                          //
+            static_cast<double>(telemertry.Freq) / 100.00, //
+            telemertry.Rssi,                               //
+            telemertry.Snr};
 }
 
 namespace Usb::Hid {
@@ -430,18 +437,12 @@ void Device::ReportHanlerLoop() {
             auto report = reinterpret_cast<const HostReport *>(buf.data());
 
             if (report && report->Id == HOST_TELEMETRY_REQUEST_ID) {
-                auto telemetry =
-                    reinterpret_cast<const DeviceTelemetryReport *>(report->Data);                
-
-                emit telemetryUpdated(
-                   (static_cast<double>(telemetry->Freq) / 100.0),
-                    telemetry->Rssi, telemetry->Snr);
-
+                auto [valid, pilot, freq, rssi, snr] = ExtractTelemetry(report);
+                emit telemetryUpdated(valid, pilot, freq, rssi, snr);
                 m_data->m_reports.PopFtont();
 
             } else if (report->Id == HOST_CMD_REPORT_ACK) {               
                     using Command = Usb::Hid::CommandId;
-
 
                     auto fr = m_data->m_reports.CopyFront();
 
@@ -461,7 +462,9 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::PowerDown) {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
-                        auto [mhz, rss, snr] = ExtractTelemetry(report);
+                        auto [valid, pilot, mhz, rss, snr] = ExtractTelemetry(report);
+                        (void)valid;
+                        (void)pilot;
                         (void)rss;
                         (void)snr;
                         emit frequencyChanged(mhz);
@@ -469,10 +472,11 @@ void Device::ReportHanlerLoop() {
                         emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
-                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {                        
-                        auto [mhz, rss, snr] = ExtractTelemetry(report);
+                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
+                        auto [valid, pilot, mhz, rss, snr] =
+                            ExtractTelemetry(report);
                         emit seekFinished(mhz);
-                        emit telemetryUpdated(mhz, rss, snr);
+                        emit telemetryUpdated(valid, pilot, mhz, rss, snr);
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {

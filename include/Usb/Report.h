@@ -83,7 +83,11 @@ struct DeviceTelemetryReport {
     uint16_t Freq{0};
     uint8_t Rssi{0};
     uint8_t Snr{0};
-    uint8_t Reserved[2]{0, 0};
+    uint8_t Flags{0};
+    uint8_t Reserved[1]{0};
+
+    auto IsValid() const { return (Flags & 1) == 1; }
+    auto IsPilot() const { return (Flags & (1 << 7)) == (1 << 7); }
 };
 
 struct HostCommandReportAck {
