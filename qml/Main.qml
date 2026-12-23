@@ -34,9 +34,22 @@ Window {
     property real currentFreq: 87.5 //\todo move in global QSettings
     readonly property string noStationInfo: "RSSI:  --   SNR:  --  "
     property string stationInfo: noStationInfo
-
+    property bool isTuneActive: false
 
     Item {
+        Timer {
+            id: timerTelemetry
+            interval: 2500
+            running: root.isPowerOn
+            repeat: true
+            onTriggered: {
+                if (!root.isTuneActive) {
+                    if (hid.devUpdateSignalQualityInfo() && hid.devRequestTelemetry())
+                        timerTelemetry.running = true;
+                }
+            }
+        }
+
         Timer {
             id: timer
             interval: 500
@@ -74,7 +87,9 @@ Window {
             "powerOn": root.isPowerOn
         });
     }
-    onSkinIndexChanged: loadSkin()    
+    onSkinIndexChanged: loadSkin()
+
+    onIsTuneActiveChanged: () => {}
 
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
@@ -117,9 +132,11 @@ Window {
     Connections {
         target: loader.item
         //Manual tune
-        function onTuneRequested(mhz) {            
+        function onTuneRequested(mhz) {
+            if (!root.isTuneActive) {
                 root.stationInfo = root.noStationInfo;
-                hid.devSetFrequency(mhz);
+                root.isTuneActive = hid.devSetFrequency(mhz);
+            }
         }
 
         //Seek
@@ -141,7 +158,8 @@ Window {
             } else {
                 hid.devPowerDown();
             }
-            root.stationInfo = root.noStationInfo;            
+            root.stationInfo = root.noStationInfo;
+            root.isTuneActive = false;
         }
 
         function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
@@ -205,17 +223,18 @@ Window {
 
     Connections {
         target: hid
-        function onFrequencyChanged() {
-            //\todo same a seek
-            hid.devUpdateSignalQualityInfo();
+        function onFrequencyChanged(mhz) {
+            root.currentFreq = mhz;
+            root.isTuneActive = false;
+            timerTelemetry.running = true;
         }
     }
 
     Connections {
         target: hid
         function onTelemetryUpdated(freq, rssi, snr) {
-            console.log("onTelemetryUpdated: ", freq, "root.currentFreq === freq: ", root.currentFreq === freq);
-            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();            
+            console.log("onTelemetryUpdated: ", freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
+            root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
         }
     }
 
@@ -246,11 +265,13 @@ Window {
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
 
-            if (enabled) {                
-                hid.devSetFrequency(root.currentFreq);
-                //todo represet command and values as the enum values
-                hid.devSetProperty(0x0104,0xBB80);
-                hid.devRequestTelemetry();
+            if (enabled) {
+                if (hid.devSetFrequency(root.currentFreq)) {
+                    root.isTuneActive = true;
+                    //todo represet command and values as the enum values
+                    console.log("hid.devSetProperty");
+                    hid.devSetProperty(0x0104, 0xBB80);
+                }
             }
         }
     }
