@@ -1,4 +1,5 @@
 #include "Usb/HidDevice.h"
+#include "Receiver/Properties.h"
 #include "Usb/Report.h"
 
 #include <QMetaObject>
@@ -351,6 +352,16 @@ bool Device::devSeekCancel()
     return true;
 }
 
+bool Device::devSetDigitalOutSampleRate48Bps() {
+    return devSetProperty(
+        static_cast<uint16_t>(Receiver::Properties::DigitalOutputSampleRate),
+        static_cast<uint16_t>(48000));
+}
+
+bool Device::devSetRxHardMute(bool active) {
+    return devSetProperty(static_cast<uint16_t>(Receiver::Properties::RxHardMute),
+                          static_cast<uint16_t>(active ? 0 : 3));
+}
 
 void Device::Flush() {
     for (auto n = 0; n < m_data->m_reports.Count(); n++) {
