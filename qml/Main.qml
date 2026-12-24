@@ -27,7 +27,7 @@ Window {
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
     readonly property bool startHidden: tray.available && settings.value("general/startInTray", false)
-    property bool playing: false
+    property bool playing: true
     property bool hidOpen: false
     property bool uiActive: false
     property bool isPowerOn: false
@@ -156,7 +156,8 @@ Window {
         //Play button
         function onPlayToggled() {
             root.playing = !root.playing;
-        }   // TODO: send mute/play command if your firmware has one
+            hid.devSetRxHardMute(root.playing);
+        }
 
         //Power up button
         function onPowerUpToggled() {
