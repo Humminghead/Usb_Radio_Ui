@@ -9,6 +9,7 @@ Item {
     signal closeRequested()
     signal skinSelected(int index)
     signal muteToggled()
+    signal volumeChanged(int percentage);
 
     // ---- add a group = add a file + one line here ----
     readonly property var groups: [

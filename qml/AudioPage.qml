@@ -37,10 +37,12 @@ SettingsGroup {
         onUserChanged: page.shell.muteToggled()
     }
     SettingSlider {
+        id: slider
         title: "Volume"
         description: "Saved; sent to the device once a SetVolume call exists (see Main.qml)"
         key: "audio/volume"; defaultValue: 80
         from: 0; to: 100; suffix: " %"
+        onValueChanged: page.shell.volumeChanged(slider.value)
     }
     // add more Audio settings here
 }

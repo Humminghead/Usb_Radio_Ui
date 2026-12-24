@@ -27,7 +27,7 @@ Window {
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
     readonly property bool startHidden: tray.available && settings.value("general/startInTray", false)
-    property bool playing: false
+    property bool playing: true
     property bool hidOpen: false
     property bool uiActive: false
     property bool isPowerOn: false
@@ -36,6 +36,10 @@ Window {
     property string stationInfo: noStationInfo
     property bool isTuneActive: false
     property bool hasPilotFlag: false
+
+    onPlayingChanged: {
+        hid.devSetRxHardMute(root.playing);
+    }
 
     Item {
         Timer {
@@ -156,7 +160,7 @@ Window {
         //Play button
         function onPlayToggled() {
             root.playing = !root.playing;
-        }   // TODO: send mute/play command if your firmware has one
+        }
 
         //Power up button
         function onPowerUpToggled() {
@@ -284,7 +288,7 @@ Window {
                 if (hid.devSetFrequency(root.currentFreq)) {
                     root.isTuneActive = true;
                     //todo represet command and values as the enum values
-                    hid.devSetProperty(0x0104, 0xBB80);
+                    hid.devSetDigitalOutSampleRate48Bps();
                 }
             }
         }
@@ -320,6 +324,9 @@ Window {
             settings.setValue("general/skin", i);
         }
         onMuteToggled: root.playing = !root.playing
+        onVolumeChanged: percentage => {
+            hid.devSetRxVolume(percentage * 0.63);
+        }
     }
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.

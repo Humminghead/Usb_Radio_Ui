@@ -43,6 +43,9 @@ class Device : public QObject {
     Q_INVOKABLE bool devUpdateSignalQualityInfo();
     Q_INVOKABLE bool devRequestTelemetry();
     Q_INVOKABLE bool devSeekCancel();
+    Q_INVOKABLE bool devSetDigitalOutSampleRate48Bps();
+    Q_INVOKABLE bool devSetRxHardMute(bool);//AN332 p.171
+    Q_INVOKABLE bool devSetRxVolume(int);
 
     void Flush();
 
