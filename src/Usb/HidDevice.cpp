@@ -363,6 +363,12 @@ bool Device::devSetRxHardMute(bool active) {
                           static_cast<uint16_t>(active ? 0 : 3));
 }
 
+bool Device::devSetRxVolume(int value)
+{
+    return devSetProperty(static_cast<uint16_t>(Receiver::Properties::RxVolume),
+                          static_cast<uint16_t>(value));
+}
+
 void Device::Flush() {
     for (auto n = 0; n < m_data->m_reports.Count(); n++) {
         auto report = m_data->m_reports.CopyFront();
