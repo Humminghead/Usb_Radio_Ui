@@ -37,6 +37,10 @@ Window {
     property bool isTuneActive: false
     property bool hasPilotFlag: false
 
+    onPlayingChanged: {
+        hid.devSetRxHardMute(root.playing);
+    }
+
     Item {
         Timer {
             id: timerTelemetry
@@ -156,7 +160,6 @@ Window {
         //Play button
         function onPlayToggled() {
             root.playing = !root.playing;
-            hid.devSetRxHardMute(root.playing);
         }
 
         //Power up button
@@ -321,6 +324,9 @@ Window {
             settings.setValue("general/skin", i);
         }
         onMuteToggled: root.playing = !root.playing
+        onVolumeChanged: percentage => {
+            hid.devSetRxVolume(percentage * 0.63);
+        }
     }
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.
