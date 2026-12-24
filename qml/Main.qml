@@ -285,7 +285,7 @@ Window {
                 if (hid.devSetFrequency(root.currentFreq)) {
                     root.isTuneActive = true;
                     //todo represet command and values as the enum values
-                    hid.devSetProperty(0x0104, 0xBB80);
+                    hid.devSetDigitalOutSampleRate48Bps();
                 }
             }
         }
