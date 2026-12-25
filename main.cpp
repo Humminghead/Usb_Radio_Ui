@@ -83,8 +83,8 @@ int main(int argc, char *argv[]) {
     QQmlApplicationEngine engine;
 
     // Pass required properties directly to Main.qml's root object
-    engine.setInitialProperties({
-        { "hid", QVariant::fromValue(&hid) }
+    engine.setInitialProperties({{"hid", QVariant::fromValue(&hid)},
+                                 {"tray", QVariant::fromValue(&tray)},
     });
     engine.rootContext()->setContextProperty("tray", &tray);
     engine.rootContext()->setContextProperty("settings", settings.get());

@@ -63,5 +63,7 @@ target_include_directories(${PROJECT_NAME}
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/include/Usb
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/Tray
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/Settings
 )
 

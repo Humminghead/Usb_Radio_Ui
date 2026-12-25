@@ -12,6 +12,7 @@ Window {
 
     // Typed properties from C++ layer
     required property Device hid
+    required property TrayController tray
 
     // Skin registry: add a new skin = add a file + one line here ----
     readonly property var skins: [
@@ -212,12 +213,12 @@ Window {
         }
     }
     Binding {
-        target: tray
+        target: root.tray
         property: "connected"
         value: root.hid.Connected
     }
     Connections {
-        target: tray
+        target: root.tray
         function onToggleRequested() {
             root.toggleWindow();
         }
