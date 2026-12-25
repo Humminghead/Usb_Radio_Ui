@@ -58,3 +58,10 @@ qt_add_qml_module(
 )
 
 target_link_libraries(hid_radio PRIVATE Qt6::Quick Qt6::Widgets Qt6::Multimedia PkgConfig::LIBUSB)
+
+target_include_directories(${PROJECT_NAME}
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/Usb
+)
+
