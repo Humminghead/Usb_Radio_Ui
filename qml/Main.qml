@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import Radio 1.0
 
 Window {
     id: root
@@ -9,7 +10,12 @@ Window {
     title: "HID Radio"
     color: "#202020"
 
-    // ---- Skin registry: add a new skin = add a file + one line here ----
+    // Typed properties from C++ layer
+    required property Device hid
+    required property TrayController tray
+    required property ComboBoxSettings settings
+
+    // Skin registry: add a new skin = add a file + one line here ----
     readonly property var skins: [
         {
             name: "Road Radio",
@@ -24,6 +30,8 @@ Window {
             source: "skins/MinimalSkin.qml"
         }
     ]
+
+    // QML properties
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
     readonly property bool startHidden: tray.available && settings.value("general/startInTray", false)
@@ -49,7 +57,7 @@ Window {
             repeat: true
             onTriggered: {
                 if (!root.isTuneActive) {
-                    if (hid.devUpdateSignalQualityInfo())
+                    if (root.hid.devUpdateSignalQualityInfo())
                         timerTelemetry.running = true;
                 }
             }
@@ -62,7 +70,7 @@ Window {
             repeat: true
             onTriggered: {
                 if (!root.hidOpen) {
-                    root.hidOpen = hid.open();
+                    root.hidOpen = root.hid.open();
                 }
 
                 timer.running = !root.hidOpen;
@@ -107,7 +115,7 @@ Window {
     Binding {
         target: loader.item
         property: "connected"
-        value: hid.Connected
+        value: root.hid.Connected
         when: loader.item
     }
     Binding {
@@ -147,14 +155,14 @@ Window {
         function onTuneRequested(mhz) {
             if (!root.isTuneActive) {
                 root.stationInfo = root.noStationInfo;
-                root.isTuneActive = hid.devSetFrequency(mhz);
+                root.isTuneActive = root.hid.devSetFrequency(mhz);
             }
         }
 
         //Seek
         function onStepRequested(dir) {
             root.stationInfo = root.noStationInfo;
-            hid.devSeekStation(dir);
+            root.hid.devSeekStation(dir);
         }
 
         //Play button
@@ -165,10 +173,10 @@ Window {
         //Power up button
         function onPowerUpToggled() {
             if (!root.isPowerOn) {
-                hid.devReset();
-                hid.devPowerUp();
+                root.hid.devReset();
+                root.hid.devPowerUp();
             } else {
-                hid.devPowerDown();
+                root.hid.devPowerDown();
                 timerTelemetry.running = false;
                 root.hasPilotFlag = false;
             }
@@ -206,12 +214,12 @@ Window {
         }
     }
     Binding {
-        target: tray
+        target: root.tray
         property: "connected"
-        value: hid.Connected
+        value: root.hid.Connected
     }
     Connections {
-        target: tray
+        target: root.tray
         function onToggleRequested() {
             root.toggleWindow();
         }
@@ -223,20 +231,20 @@ Window {
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onSeekCanceled() {
         }
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onSeekFinished(mhz) {
             root.currentFreq = mhz;
         }
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onFrequencyChanged(mhz) {
             root.currentFreq = mhz;
             root.isTuneActive = false;
@@ -245,7 +253,7 @@ Window {
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onTelemetryUpdated(valid, pilot, freq, rssi, snr) {
             console.log("onTelemetryUpdated: ", "valid: ", valid, "pilot: ", pilot, freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
             root.hasPilotFlag = pilot;
@@ -258,21 +266,21 @@ Window {
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onReportReceived(data) {
             // TODO: decode the 7-byte input report (Report ID 1) here
         }
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onLastErrorChanged() {
-            root.stationInfo = hid.getLastError;
+            root.stationInfo = root.hid.getLastError;
         }
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onReportReceived(data) {
             const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
             console.log("Error while the report's ack processing:", spacedHex);
@@ -280,24 +288,24 @@ Window {
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onIsSwitchedOn(enabled) {
             root.isPowerOn = enabled;
 
             if (enabled) {
-                if (hid.devSetFrequency(root.currentFreq)) {
+                if (root.hid.devSetFrequency(root.currentFreq)) {
                     root.isTuneActive = true;
                     //todo represet command and values as the enum values
-                    hid.devSetDigitalOutSampleRate48Bps();
+                    root.hid.devSetDigitalOutSampleRate48Bps();
                 }
             }
         }
     }
 
     Connections {
-        target: hid
+        target: root.hid
         function onSingnalQualityUpdated() {
-            hid.devRequestTelemetry();
+            root.hid.devRequestTelemetry();
         }
     }
 
@@ -321,20 +329,20 @@ Window {
         onCloseRequested: root.settingsOpen = false
         onSkinSelected: i => {
             root.skinIndex = i;
-            settings.setValue("general/skin", i);
+            root.settings.setValue("general/skin", i);
         }
         onMuteToggled: root.playing = !root.playing
         onVolumeChanged: percentage => {
-            hid.devSetRxVolume(percentage * 0.63);
+            root.hid.devSetRxVolume(percentage * 0.63);
         }
     }
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.
     Connections {
-        target: settings
+        target: root.settings
         function onValueChanged(key) {
             if (key === "")
-                root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, settings.value("general/skin", 0)));
+                root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, root.settings.value("general/skin", 0)));
             else if (key === "audio/volume") { /* TODO: hid.setVolume(settings.value(key, 80)) once Device has it */ }
         }
     }

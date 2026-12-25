@@ -129,6 +129,22 @@ QString Device::getLastError() const {
     return m_data->m_error;
 }
 
+void Device::setPid(int pid){
+    m_data->m_usb.pid = pid;
+}
+
+void Device::setVid(int vid){
+    m_data->m_usb.vid = vid;
+}
+
+auto Device::getPid() -> int{
+    return m_data->m_usb.pid;
+}
+
+auto Device::getVid() -> int {
+    return m_data->m_usb.vid;
+}
+
 void Device::Fail(const QString &msg) {
     if (m_data->m_error == msg)
         return;

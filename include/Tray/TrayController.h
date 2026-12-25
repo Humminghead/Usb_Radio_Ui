@@ -1,6 +1,8 @@
 #pragma once
 #include <QObject>
 #include <QSystemTrayIcon>
+#include <QtQml/QQmlModuleRegistration>
+#include <qqmlintegration.h>
 
 class QMenu;
 class QAction;
@@ -12,6 +14,8 @@ class TrayController : public QObject {
     Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(bool windowVisible READ windowVisible WRITE setWindowVisible NOTIFY windowVisibleChanged)
     Q_PROPERTY(bool connected READ connected WRITE setConnected NOTIFY connectedChanged)
+    QML_ELEMENT
+    QML_UNCREATABLE("Instantiated in C++ layer")
 public:
     explicit TrayController(QObject *parent = nullptr);
     ~TrayController() override;

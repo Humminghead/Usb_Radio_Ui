@@ -2,12 +2,16 @@
 #include <QObject>
 #include <QSettings>
 #include <QVariant>
+#include <QtQml/QQmlModuleRegistration>
+#include <qqmlintegration.h>
 
 // Thin QML-friendly wrapper around QSettings.
 // Keys use "group/name" (e.g. "audio/volume"). value() converts the stored value to the
 // type of the default you pass, so bools/ints come back typed even from an INI file.
 class ComboBoxSettings : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Instantiated in C++ layer")
 public:
     explicit ComboBoxSettings(QObject *parent = nullptr);
 
