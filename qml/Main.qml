@@ -13,6 +13,7 @@ Window {
     // Typed properties from C++ layer
     required property Device hid
     required property TrayController tray
+    required property ComboBoxSettings settings
 
     // Skin registry: add a new skin = add a file + one line here ----
     readonly property var skins: [
@@ -328,7 +329,7 @@ Window {
         onCloseRequested: root.settingsOpen = false
         onSkinSelected: i => {
             root.skinIndex = i;
-            settings.setValue("general/skin", i);
+            root.settings.setValue("general/skin", i);
         }
         onMuteToggled: root.playing = !root.playing
         onVolumeChanged: percentage => {
@@ -338,10 +339,10 @@ Window {
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.
     Connections {
-        target: settings
+        target: root.settings
         function onValueChanged(key) {
             if (key === "")
-                root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, settings.value("general/skin", 0)));
+                root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, root.settings.value("general/skin", 0)));
             else if (key === "audio/volume") { /* TODO: hid.setVolume(settings.value(key, 80)) once Device has it */ }
         }
     }

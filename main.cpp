@@ -85,9 +85,10 @@ int main(int argc, char *argv[]) {
     // Pass required properties directly to Main.qml's root object
     engine.setInitialProperties({{"hid", QVariant::fromValue(&hid)},
                                  {"tray", QVariant::fromValue(&tray)},
-    });
-    engine.rootContext()->setContextProperty("tray", &tray);
-    engine.rootContext()->setContextProperty("settings", settings.get());
+                                 {"settings", QVariant::fromValue(settings.get())}});
+
+    // Deprecated in Qt6
+    // qmllint cannot see C++ objects injected via setContextProperty() at compile time
     engine.rootContext()->setContextProperty("audioOutputs", &audioOutputs);
     engine.rootContext()->setContextProperty("audioInputs", &audioInputs);
     engine.rootContext()->setContextProperty("audioInputFormats", &audioInputFormats);
