@@ -1,10 +1,14 @@
 #pragma once
 #include <QByteArray>
 #include <QObject>
+#include <QtQml/QQmlModuleRegistration>
 #include <libusb.h>
 #include <memory>
+#include <qqmlintegration.h>
 
 namespace Usb::Hid {
+
+Q_NAMESPACE
 
 struct HostProperty;
 struct HostReport;
@@ -15,9 +19,12 @@ struct HostReport;
  */
 class Device : public QObject {
     Q_OBJECT
-    Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)
-    // Q_PROPERTY(double Frequency READ Frequency NOTIFY frequencyChanged)
+    Q_PROPERTY(bool Connected READ Connected NOTIFY connectedChanged)    
     Q_PROPERTY(QString getLastError READ getLastError NOTIFY lastErrorChanged)
+    Q_PROPERTY(int pid READ getPid WRITE setPid NOTIFY pidChanged)
+    Q_PROPERTY(int vid READ getVid WRITE setVid NOTIFY vidChanged)
+    QML_ELEMENT
+    QML_UNCREATABLE("Instantiated in C++ layer")
 
     const size_t ErrorCount = 5;
     const std::chrono::milliseconds TransferTimeoutMs{600}; // waiting up to TransferTimeoutMs for a HostReport packet
@@ -29,6 +36,14 @@ class Device : public QObject {
     bool Connected() const;
     // double Frequency() const;
     QString getLastError() const;
+
+    void setPid(int pid);
+
+    void setVid(int vid);
+
+    int getPid();
+
+    int getVid();
 
     // By JavaScript and QML convention, any function or constructor name that begins with an uppercase letter is
     // treated as a constructor function
@@ -62,6 +77,8 @@ class Device : public QObject {
     void reportReceived(const QByteArray &data); // raw 7-byte input report
     void propertySet(quint16 property);
     void seekCanceled();
+    void pidChanged();
+    void vidChanged();
 
   private:
     auto MakeTelemetryRequest() -> HostReport;
