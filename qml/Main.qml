@@ -57,7 +57,7 @@ Window {
             repeat: true
             onTriggered: {
                 if (!root.isTuneActive) {
-                    if (root.hid.devUpdateSignalQualityInfo())
+                    if (root.hid.devRequestTelemetry())
                         timerTelemetry.running = true;
                 }
             }
@@ -173,8 +173,12 @@ Window {
         //Power up button
         function onPowerUpToggled() {
             if (!root.isPowerOn) {
-                root.hid.devReset();
-                root.hid.devPowerUp();
+                if (root.hid.devSetFrequency(root.currentFreq)) {
+                    root.isPowerOn = enabled;
+                    root.isTuneActive = true;
+                    //todo represet command and values as the enum values
+                    root.hid.devSetDigitalOutSampleRate48Bps();
+                }
             } else {
                 root.hid.devPowerDown();
                 timerTelemetry.running = false;
@@ -224,6 +228,7 @@ Window {
             root.toggleWindow();
         }
         function onConnectToggleRequested() { /*hid.Connected ? hid.close() : hid.open()*/
+            console.log("onConnectToggleRequested");
         }
         function onQuitRequested() {
             Qt.quit();
@@ -239,14 +244,15 @@ Window {
     Connections {
         target: root.hid
         function onSeekFinished(mhz) {
-            root.currentFreq = mhz;
+            // root.currentFreq = mhz;
+            // root.hid.devSetDigitalOutSampleRate48Bps();
         }
     }
 
     Connections {
         target: root.hid
         function onFrequencyChanged(mhz) {
-            root.currentFreq = mhz;
+            // root.currentFreq = mhz;
             root.isTuneActive = false;
             timerTelemetry.running = true;
         }
@@ -257,6 +263,7 @@ Window {
         function onTelemetryUpdated(valid, pilot, freq, rssi, snr) {
             console.log("onTelemetryUpdated: ", "valid: ", valid, "pilot: ", pilot, freq, "RSSI: " + rssi.toString() + " SNR: " + snr.toString());
             root.hasPilotFlag = pilot;
+            root.currentFreq = freq;
             if (rssi > 0) {
                 root.stationInfo = "RSSI: " + rssi.toString() + " SNR: " + snr.toString();
             } else {
@@ -305,7 +312,7 @@ Window {
     Connections {
         target: root.hid
         function onSingnalQualityUpdated() {
-            root.hid.devRequestTelemetry();
+            // root.hid.devRequestTelemetry();
         }
     }
 

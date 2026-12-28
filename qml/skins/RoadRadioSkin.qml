@@ -23,16 +23,16 @@ SkinBase {
             f: 88.1
         },
         {
-            name: "Truth Radio",
-            f: 91.5
+            name: "Radio Hermitage",
+            f: 90.1
         },
         {
-            name: "Road Radio",
-            f: 95.4
+            name: "Radio Dacha",
+            f: 97.0
         },
         {
-            name: "Thill Trax",
-            f: 99.2
+            name: "Eldo Radio",
+            f: 101.4
         },
         {
             name: "Kabl Radio",

@@ -10,6 +10,7 @@
 #include <deque>
 #include <mutex>
 #include <optional>
+#include <qdebug.h>
 #include <thread>
 #include <vector>
 #include <bit>
@@ -339,6 +340,7 @@ bool Device::devSetProperty(quint16 property, quint16 value) {
 }
 
 bool Device::devUpdateSignalQualityInfo() {
+    qDebug()<<"Device::devUpdateSignalQualityInfo()";
     if (!m_data->m_usb.handle) {
         FailAsync("Not connected");
         return false;
@@ -450,7 +452,7 @@ void Device::ReportHanlerLoop() {
                         Qt::QueuedConnection);                    
                 }                
             } else {
-                m_data->m_consecutiveSendErrors = 0;                
+                m_data->m_consecutiveSendErrors = 0;
             }
         }
 
@@ -477,6 +479,7 @@ void Device::ReportHanlerLoop() {
                     using Command = Usb::Hid::CommandId;
 
                     auto fr = m_data->m_reports.CopyFront();
+                    m_data->m_reports.PopFtont();
 
                     if(!fr.has_value())
                         continue;
@@ -516,9 +519,7 @@ void Device::ReportHanlerLoop() {
                         emit seekCanceled();
                     } else {
                         ///\todo log unknown command
-                    }
-
-                    m_data->m_reports.PopFtont();
+                    }                    
             } else {
                 ///\todo do nothing. maybe print some error in UI
                 QMetaObject::invokeMethod(
