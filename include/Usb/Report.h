@@ -25,6 +25,7 @@ enum class CommandId : uint8_t {
     Mute = 0x08,
     Reset = 0x09,
     SeekCancel = 0x0A,
+    GetChipFwVersion = 0x0B,
     Unknown = 0xFF,
 };
 constexpr size_t CommandIdLen = 11;
