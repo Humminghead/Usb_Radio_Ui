@@ -100,7 +100,9 @@ Window {
     }
     onSkinIndexChanged: loadSkin()
 
-    onIsTuneActiveChanged: () => {}
+    onCurrentFreqChanged: () => {
+        root.hid.devRequestTelemetry();
+    }
 
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
@@ -229,6 +231,7 @@ Window {
     Connections {
         target: root.hid
         function onSeekCanceled() {
+            root.hid.devRequestTelemetry();
         }
     }
 
