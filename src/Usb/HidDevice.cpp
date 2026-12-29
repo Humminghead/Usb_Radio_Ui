@@ -14,6 +14,10 @@
 #include <vector>
 #include <bit>
 
+static auto ConvertFreq(uint16_t freq){
+    return static_cast<double>(freq) / 100.00;
+}
+
 // valid, pilot, freq, rssi, snr
 static std::tuple<bool, bool, double, uint8_t, uint8_t>
 ExtractTelemetry(const Usb::Hid::HostReport *report) {
@@ -21,7 +25,7 @@ ExtractTelemetry(const Usb::Hid::HostReport *report) {
         std::bit_cast<Usb::Hid::DeviceTelemetryReport>(report->Data);
     return {telemertry.IsValid(),                          //
             telemertry.IsPilot(),                          //
-            static_cast<double>(telemertry.Freq) / 100.00, //
+            ConvertFreq(telemertry.Freq), //
             telemertry.Rssi,                               //
             telemertry.Snr};
 }
@@ -72,7 +76,7 @@ template <class T> class ReportStorage {
         return m_Queue.front();
     }
 
-    [[nodiscard]] auto PopFtont() {
+    [[nodiscard]] auto PopFront() {
         std::lock_guard<std::mutex> g(m_Mutex);
         m_Queue.pop_front();
     }
@@ -450,7 +454,8 @@ void Device::ReportHanlerLoop() {
                         Qt::QueuedConnection);                    
                 }                
             } else {
-                m_data->m_consecutiveSendErrors = 0;                
+                m_data->m_consecutiveSendErrors = 0;
+                m_data->m_reports.PopFront();
             }
         }
 
@@ -467,47 +472,36 @@ void Device::ReportHanlerLoop() {
                                            TransferTimeoutMs.count());
             rc == 0 && n > 0) {
 
-            auto report = reinterpret_cast<const HostReport *>(buf.data());
+            auto report = reinterpret_cast<HostReport *>(buf.data());
 
-            if (report && report->Id == HOST_TELEMETRY_REQUEST_ID) {
+            if (!report || !report->hasAckFlag())
+                continue;
+
+            report->UnsetAckFlag();
+
+            if (auto id = report->Id; id == HOST_TELEMETRY_REQUEST_ID) {
                 auto [valid, pilot, freq, rssi, snr] = ExtractTelemetry(report);
-                emit telemetryUpdated(valid, pilot, freq, rssi, snr);
-                m_data->m_reports.PopFtont();
-            } else if (report->Id == HOST_CMD_REPORT_ACK) {               
-                    using Command = Usb::Hid::CommandId;
+                emit telemetryUpdated(valid, pilot, freq, rssi, snr);                
+            } else if (id == HOST_CMD_REPORT_ID) {
+                    using Command = Usb::Hid::CommandId;                                        
 
-                    auto fr = m_data->m_reports.CopyFront();
-
-                    if(!fr.has_value())
-                        continue;
-
-                    if (fr->SeqId != report->SeqId)
-                        continue;
-
-                    auto rp = reinterpret_cast<const HostCommandReport *>(fr->Data);
+                    auto cmdReport = reinterpret_cast<const HostCommandReport *>(report->Data);
 
                     // Signal tree
-                    if (auto cmd = rp->Command; cmd == Command::Ping) {
+                    if (auto cmd = cmdReport->Command; cmd == Command::Ping) {
                         ///\todo
                     } else if (cmd == Command::PowerUp) {
                         emit isSwitchedOn(true);
                     } else if (cmd == Command::PowerDown) {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
-                        auto [valid, pilot, mhz, rss, snr] = ExtractTelemetry(report);
-                        (void)valid;
-                        (void)pilot;
-                        (void)rss;
-                        (void)snr;
-                        emit frequencyChanged(mhz);
+                        emit frequencyChanged(ConvertFreq(cmdReport->Value));
                     } else if (cmd == Command::GetSignalQuality) {
                         emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
-                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {
-                        auto [valid, pilot, mhz, rss, snr] =
-                            ExtractTelemetry(report);
-                        emit seekFinished(mhz);                        
+                    } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {                        
+                        emit seekFinished(ConvertFreq(cmdReport->Value));
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {
@@ -516,9 +510,7 @@ void Device::ReportHanlerLoop() {
                         emit seekCanceled();
                     } else {
                         ///\todo log unknown command
-                    }
-
-                    m_data->m_reports.PopFtont();
+                    }                    
             } else {
                 ///\todo do nothing. maybe print some error in UI
                 QMetaObject::invokeMethod(

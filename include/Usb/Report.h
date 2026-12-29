@@ -7,10 +7,9 @@
 namespace Usb::Hid {
 
 const uint8_t HOST_PROPERTY_REPORT_ID{4};
-const uint8_t HOST_CMD_REPORT_ACK{3};
 const uint8_t HOST_CMD_REPORT_ID{2};
 const uint8_t HOST_TELEMETRY_REQUEST_ID{1};
-const uint8_t HOST_REPORT_RETRANSMIT_FLAG{0x80};
+const uint8_t HOST_REPORT_ACK_FLAG{0x80};
 
 // Equal to enum in the device firmware
 enum class CommandId : uint8_t {
@@ -51,16 +50,16 @@ struct HostReport {
     uint8_t SeqId{0};
     uint8_t Data[6];
 
-    bool hasRetransmitFlag() const{
-        return (Id & HOST_REPORT_RETRANSMIT_FLAG) == HOST_REPORT_RETRANSMIT_FLAG;
+    bool hasAckFlag() const{
+        return (Id & HOST_REPORT_ACK_FLAG) == HOST_REPORT_ACK_FLAG;
     }
 
-    void SetRetransmitFlag(){
-        Id ^= HOST_REPORT_RETRANSMIT_FLAG;
+    void SetAckFlag(){
+        Id ^= HOST_REPORT_ACK_FLAG;
     }
 
-    void UnsetRetransmitFlag(){
-        Id = (Id ^ HOST_REPORT_RETRANSMIT_FLAG) & 0xFF;
+    void UnsetAckFlag(){
+        Id = (Id ^ HOST_REPORT_ACK_FLAG) & 0xFF;
     }
 };
 
@@ -81,18 +80,14 @@ struct HostCommandReport {
 };
 
 struct DeviceTelemetryReport {
+    uint8_t Reserved[1]{0};
     uint16_t Freq{0};
     uint8_t Rssi{0};
     uint8_t Snr{0};
     uint8_t Flags{0};
-    uint8_t Reserved[1]{0};
 
     auto IsValid() const { return (Flags & 1) == 1; }
     auto IsPilot() const { return (Flags & (1 << 7)) == (1 << 7); }
-};
-
-struct HostCommandReportAck {
-    uint8_t Data[6]{0, 0, 0, 0, 0, 0};
 };
 #pragma pack(pop)
 
