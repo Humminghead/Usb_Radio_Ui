@@ -277,9 +277,7 @@ Window {
 
     Connections {
         target: root.hid
-        function onReportReceived(data) {
-            const spacedHex = new Uint8Array(data).toHex().match(/.{1,2}/g)?.join(" ") ?? "";
-            console.log("Error while the report's ack processing:", spacedHex);
+        function onReportReceived(data) {           
         }
     }
 
