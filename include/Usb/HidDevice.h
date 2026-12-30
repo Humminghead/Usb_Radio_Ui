@@ -66,11 +66,11 @@ class Device : public QObject {
 
   signals:
     void isSwitchedOn(bool);
-    void frequencyChanged(double);
+    void frequencyChanged();
     void singnalQualityUpdated(); // AN332 p.75
     void telemetryUpdated(bool, bool, double, quint8, quint8); // AN332 p.75
     void volumeChanged(uint8_t);
-    void seekFinished(double);
+    void seekFinished();
     void resetDone();
     void connectedChanged();
     void lastErrorChanged();

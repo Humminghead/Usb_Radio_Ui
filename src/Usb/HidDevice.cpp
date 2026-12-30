@@ -495,13 +495,13 @@ void Device::ReportHanlerLoop() {
                     } else if (cmd == Command::PowerDown) {
                         emit isSwitchedOn(false);
                     } else if (cmd == Command::TuneFreq) {
-                        emit frequencyChanged(ConvertFreq(cmdReport->Value));
+                        emit frequencyChanged();
                     } else if (cmd == Command::GetSignalQuality) {
                         emit singnalQualityUpdated();
                     } else if (cmd == Command::SetVolume) {
                         ///\todo
                     } else if (cmd == Command::SeekUp || cmd == Command::SeekDown) {                        
-                        emit seekFinished(ConvertFreq(cmdReport->Value));
+                        emit seekFinished();
                     } else if (cmd == Command::Mute) {
                         ///\todo
                     } else if (cmd == Command::Reset) {

@@ -101,7 +101,6 @@ Window {
     onSkinIndexChanged: loadSkin()
 
     onCurrentFreqChanged: () => {
-        root.hid.devRequestTelemetry();
     }
 
     // Everything a skin gets/sends is defined by SkinBase.qml
@@ -230,22 +229,19 @@ Window {
 
     Connections {
         target: root.hid
-        function onSeekCanceled() {
-            root.hid.devRequestTelemetry();
+        function onSeekCanceled() {            
         }
     }
 
     Connections {
         target: root.hid
-        function onSeekFinished(mhz) {
-            root.currentFreq = mhz;
+        function onSeekFinished() {
         }
     }
 
     Connections {
         target: root.hid
-        function onFrequencyChanged(mhz) {
-            root.currentFreq = mhz;
+        function onFrequencyChanged() {
             root.isTuneActive = false;
             timerTelemetry.running = true;
         }
@@ -304,8 +300,7 @@ Window {
 
     Connections {
         target: root.hid
-        function onSingnalQualityUpdated() {
-            root.hid.devRequestTelemetry();
+        function onSingnalQualityUpdated() {            
         }
     }
 
