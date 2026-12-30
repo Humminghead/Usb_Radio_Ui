@@ -108,8 +108,8 @@ int main(int argc, char *argv[]) {
 
     // Power off immediately after the app exits
     auto ret = app.exec();
-    // hid.devPowerDown();
-    // hid.Flush();
+    hid.devPowerDown();
+    hid.Flush();
 
     return ret;
 }
