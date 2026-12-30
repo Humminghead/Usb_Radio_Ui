@@ -6,6 +6,7 @@ Item {
     property var skins: []
     property int skinIndex: 0
     property bool playing: true
+    required property Device hid
     signal closeRequested()
     signal skinSelected(int index)
     signal muteToggled()
@@ -20,7 +21,11 @@ Item {
     property int group: -1                         // -1 = list of groups
 
     function openGroup(i) {
-        groupLoader.setSource(Qt.resolvedUrl(groups[i].source), { "shell": page })
+        if(groups[i].source !=="HardwarePage.qml") {
+            groupLoader.setSource(Qt.resolvedUrl(groups[i].source), { "shell": page})
+        } else{
+            groupLoader.setSource(Qt.resolvedUrl(groups[i].source), { "shell": page, "hid": page.hid })
+        }
         group = i
     }
     function back() { if (group >= 0) group = -1; else closeRequested() }

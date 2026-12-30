@@ -330,6 +330,7 @@ Window {
         onVolumeChanged: percentage => {
             root.hid.devSetRxVolume(percentage * 0.63);
         }
+        hid:root.hid
     }
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.

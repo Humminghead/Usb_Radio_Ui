@@ -1,16 +1,13 @@
 import QtQuick
+import Radio 1.0
 
 SettingsGroup {
-    id: page
+    id: page    
+
+    required property Device hid
 
     SettingInfo { title: "Device"; description: "USB vendor : product ID"; infoText: "c0de:cafe" }
-    SettingInfo { title: "Status"; infoText: hid.Connected ? "Connected" : "Disconnected" }    
-    SettingInfo { title: "Last error"; infoText: hid.getLastError || "—" }
-    SettingButton {
-        title: "Connection"
-        buttonText: hid.Connected ? "Disconnect" : "Connect"
-        onClicked: hid.Connected ? hid.close() : hid.open()
-    }   
+    SettingInfo { title: "Status"; infoText: page.hid.Connected ? "Connected" : "Disconnected" }
     SettingSwitch {
         title: "Auto-connect"
         description: "Keep trying to open the device on start (applies after restart)"
