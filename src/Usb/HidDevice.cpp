@@ -237,7 +237,6 @@ void Device::close() {
     if (m_data->m_usb.handle) {
         libusb_release_interface(m_data->m_usb.handle, m_data->m_usb.iface);
         libusb_close(m_data->m_usb.handle);
-        m_data->m_usb.handle = nullptr;
         emit connectedChanged();
     }
 
@@ -245,7 +244,7 @@ void Device::close() {
     m_data->m_usb.handle = nullptr;
     m_data->m_usb.iface = -1;
     m_data->m_usb.outEp = 0;
-    m_data->m_usb.inEp = 0;
+    m_data->m_usb.inEp = 0;    
 }
 
 bool Device::SendReport(const uint8_t *data, const std::size_t size) {
@@ -524,7 +523,9 @@ void Device::ReportHanlerLoop() {
             std::this_thread::sleep_for(
                 std::chrono::milliseconds(50)); // avoid busy-spin on errors
         } else if (rc == LIBUSB_ERROR_NO_DEVICE) {
-            m_data->m_running = false;
+            std::this_thread::sleep_for(
+                std::chrono::milliseconds(250)); // avoid busy-spin on errors
+
             QMetaObject::invokeMethod(
                 this,
                 [this] {

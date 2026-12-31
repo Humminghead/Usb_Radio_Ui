@@ -49,6 +49,10 @@ Window {
         hid.devSetRxHardMute(root.playing);
     }
 
+    function isAutoConnectActive() {
+        return root.settings.value("hardware/autoConnect");
+    }
+
     Item {
         Timer {
             id: timerTelemetry
@@ -61,7 +65,7 @@ Window {
         }
 
         Timer {
-            id: timer
+            id: timerHidOpen
             interval: 500
             running: false
             repeat: true
@@ -70,7 +74,7 @@ Window {
                     root.hidOpen = root.hid.open();
                 }
 
-                timer.running = !root.hidOpen;
+                timerHidOpen.running = root.isAutoConnectActive();
             }
         }
 
@@ -100,8 +104,7 @@ Window {
     }
     onSkinIndexChanged: loadSkin()
 
-    onCurrentFreqChanged: () => {
-    }
+    onCurrentFreqChanged: () => {}
 
     // Everything a skin gets/sends is defined by SkinBase.qml
     Binding {
@@ -148,6 +151,7 @@ Window {
     }
 
     Connections {
+        id: loaderItem
         target: loader.item
         //Manual tune
         function onTuneRequested(mhz) {
@@ -229,7 +233,7 @@ Window {
 
     Connections {
         target: root.hid
-        function onSeekCanceled() {            
+        function onSeekCanceled() {
         }
     }
 
@@ -271,13 +275,25 @@ Window {
     Connections {
         target: root.hid
         function onLastErrorChanged() {
-            root.stationInfo = root.hid.getLastError;
+            root.stationInfo = root.noStationInfo;
+            root.isTuneActive = false;
+            root.isPowerOn = false;
+            root.hidOpen = false;
         }
     }
 
     Connections {
         target: root.hid
-        function onReportReceived(data) {           
+        function onConnectedChanged() {
+            if (root.isAutoConnectActive() && root.hid.Connected) {
+                loaderItem.onPowerUpToggled();
+            }
+        }
+    }
+
+    Connections {
+        target: root.hid
+        function onReportReceived(data) {
         }
     }
 
@@ -298,7 +314,7 @@ Window {
 
     Connections {
         target: root.hid
-        function onSingnalQualityUpdated() {            
+        function onSingnalQualityUpdated() {
         }
     }
 
@@ -328,7 +344,7 @@ Window {
         onVolumeChanged: percentage => {
             root.hid.devSetRxVolume(percentage * 0.63);
         }
-        hid:root.hid
+        hid: root.hid
     }
 
     // Reacts to every changed setting; add new keys here when they need to reach the device.
@@ -344,6 +360,6 @@ Window {
     Component.onCompleted: {
         tray.windowVisible = root.visible;
         loadSkin();
-        timer.running = settings.value("hardware/autoConnect", true);
+        timerHidOpen.running = true;
     }
 }
