@@ -11,7 +11,7 @@ SettingsGroup {
     SettingSwitch {
         title: "Auto-connect"
         description: "Keep trying to open the device on start (applies after restart)"
-        key: "hardware/autoConnect"; defaultValue: true
+        key: "hardware/autoConnect"; defaultValue: false
     }
     // add more Hardware settings here
 }
