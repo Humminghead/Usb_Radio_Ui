@@ -34,7 +34,7 @@ Window {
     // QML properties
     property int skinIndex: Math.max(0, Math.min(skins.length - 1, settings.value("general/skin", 0)))
     property bool settingsOpen: false
-    readonly property bool startHidden: tray.available && settings.value("general/startInTray", false)
+    readonly property bool startHidden: tray.available && settingBool("general/startInTray", false)
     property bool playing: true
     property bool hidOpen: false
     property bool uiActive: false
@@ -44,13 +44,33 @@ Window {
     property string stationInfo: noStationInfo
     property bool isTuneActive: false
     property bool hasPilotFlag: false
+    property bool isSwitchActive: !isAutoConnectActive()
 
     onPlayingChanged: {
         hid.devSetRxHardMute(root.playing);
     }
 
+    function settingBool(key, fallback = false) {
+        const v = root.settings.value(key);
+        if (v === undefined || v === null)
+            return fallback;
+        if (typeof v === "boolean")
+            return v;
+        const s = String(v).trim().toLowerCase();
+        return s === "true" || s === "1" || s === "yes" || s === "on";
+    }
+
     function isAutoConnectActive() {
-        return root.settings.value("hardware/autoConnect");
+        return settingBool("hardware/autoConnect", false);
+    }
+
+    function resetUi() {
+        root.stationInfo = root.noStationInfo;
+        root.isTuneActive = false;
+        root.isPowerOn = false;
+        root.hidOpen = false;
+        timerTelemetry.running = false;
+        timerHidOpen.running = false;
     }
 
     Item {
@@ -67,14 +87,12 @@ Window {
         Timer {
             id: timerHidOpen
             interval: 500
-            running: false
+            running: root.isAutoConnectActive()
             repeat: true
             onTriggered: {
-                if (!root.hidOpen) {
+                if (root.isAutoConnectActive() && !root.hidOpen) {
                     root.hidOpen = root.hid.open();
                 }
-
-                timerHidOpen.running = root.isAutoConnectActive();
             }
         }
 
@@ -93,7 +111,7 @@ Window {
     function loadSkin() {
         loader.setSource(Qt.resolvedUrl(skins[skinIndex].source), {
             "activeFrequency": root.currentFreq,
-            "connected": hid.Connected,
+            "connected": root.isSwitchActive,
             "playing": root.playing,
             "skinName": skins[skinIndex].name,
             "stationInfo": root.stationInfo,
@@ -116,7 +134,7 @@ Window {
     Binding {
         target: loader.item
         property: "connected"
-        value: root.hid.Connected
+        value: root.isSwitchActive
         when: loader.item
     }
     Binding {
@@ -174,18 +192,14 @@ Window {
 
         //Power up button
         function onPowerUpToggled() {
-            if (!root.isPowerOn) {
-                root.hid.devPowerUp();
+            if (!root.hid.Connected) {
+                root.hid.open();
             } else {
                 root.hid.devPowerDown();
-                timerTelemetry.running = false;
-                root.hasPilotFlag = false;
             }
+
             root.stationInfo = root.noStationInfo;
             root.isTuneActive = false;
-        }
-
-        function onConnectRequested() { /*hid.Connected ? hid.close() : hid.open()*/
         }
 
         function onSettingsRequested() {
@@ -275,18 +289,19 @@ Window {
     Connections {
         target: root.hid
         function onLastErrorChanged() {
-            root.stationInfo = root.noStationInfo;
-            root.isTuneActive = false;
-            root.isPowerOn = false;
-            root.hidOpen = false;
+            root.resetUi();
         }
     }
 
     Connections {
         target: root.hid
         function onConnectedChanged() {
-            if (root.isAutoConnectActive() && root.hid.Connected) {
-                loaderItem.onPowerUpToggled();
+            if (root.hid.Connected) {
+                root.hid.devPowerUp();
+                // timerTelemetry.running = true;
+                timerHidOpen.running = root.isAutoConnectActive();
+            } else {
+                root.resetUi();
             }
         }
     }
@@ -308,6 +323,8 @@ Window {
                     //todo represet command and values as the enum values
                     root.hid.devSetDigitalOutSampleRate48Bps();
                 }
+            } else {
+                root.hid.close();
             }
         }
     }
@@ -353,13 +370,15 @@ Window {
         function onValueChanged(key) {
             if (key === "")
                 root.skinIndex = Math.max(0, Math.min(root.skins.length - 1, root.settings.value("general/skin", 0)));
-            else if (key === "audio/volume") { /* TODO: hid.setVolume(settings.value(key, 80)) once Device has it */ }
+            else if (key === "audio/volume") {} else if (key === "hardware/autoConnect") {
+                timerHidOpen.start();
+                root.isSwitchActive = !root.isAutoConnectActive();
+            }
         }
     }
 
     Component.onCompleted: {
         tray.windowVisible = root.visible;
         loadSkin();
-        timerHidOpen.running = true;
     }
 }
